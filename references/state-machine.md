@@ -10,6 +10,10 @@ and field code break most often, Opus included.
 sequence for any start and target, with transition numbers and the statusword to wait for.
 Use it rather than working a path out by hand.
 
+Under a motion master (TwinCAT NC, CODESYS SoftMotion, Omron NJ/NX, Siemens TIA) the master
+writes the controlword, not your code: what each one sends, and what not to write on top of it,
+is in `masters.md`.
+
 ## States
 
 Each state has its own mask on statusword bits 0–6. Bit 5 (quick stop) is part of the pattern

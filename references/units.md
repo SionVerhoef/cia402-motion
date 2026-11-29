@@ -52,7 +52,8 @@ With raw increments from a 24-bit encoder (16,777,216 per turn) that is 128 turn
 640 mm on a 5 mm-pitch screw, which a long axis exceeds. With 1 µm units on the same screw (5000
 per turn) it is about 429,000 turns. Check the budget for the longest stroke, and for the run
 time of an endless rotary axis. Whether a drive tolerates the wrap, and how it handles a modulo
-axis (0x607B), is vendor-specific.
+axis (0x607B), is vendor-specific. A multi-turn encoder has a turn limit of its own, and an
+endless axis has a power-up trap at that wrap: `absolute-encoders.md`.
 
 ## Direction
 
