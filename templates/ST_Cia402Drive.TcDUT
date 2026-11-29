@@ -7,12 +7,17 @@ STRUCT
     nStatusword       : WORD;   // 0x6041
     nModesDisplay     : SINT;   // 0x6061
     nPositionActual   : DINT;   // 0x6064
+    nErrorCode        : UINT;   // 0x603F, optional: passed out only
     // PLC to drive (RxPDO): copy out after each call.
     nControlword      : WORD;   // 0x6040, written by the FB only
     nModesOfOperation : SINT;   // 0x6060, written by the FB only
     nTargetPosition   : DINT;   // 0x607A
     nTargetVelocity   : DINT;   // 0x60FF
     nTargetTorque     : INT;    // 0x6071
+    // Optional, yours, never written by the FB: 0 is no torque.
+    nMaxTorque           : UINT;   // 0x6072; 1000 = rated, on most drives
+    nPositiveTorqueLimit : UINT;   // 0x60E0
+    nNegativeTorqueLimit : UINT;   // 0x60E1
     // Caller to FB: controlword bits 4-6, 8, 9, sent only while bValid.
     nModeBits         : WORD;
 END_STRUCT

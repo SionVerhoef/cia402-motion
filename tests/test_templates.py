@@ -86,7 +86,7 @@ class SimDrive:
                  homing_scans=8, home_position=0, homing_phase=0x0400, homing_fails=False,
                  homing_rejects=False,
                  boot_scans=5, fra_scans=3, jitter=0, refuse=(), ignores_bit_2=False,
-                 sample=1):
+                 sample=1, pp_busy_scans=0):
         self.state, self.position, self.modes = state, position, modes
         self.quick_stop_stays, self.settle, self.mode_delay = quick_stop_stays, settle, mode_delay
         self.qs_ramp, self.homing_scans, self.home_position = qs_ramp, homing_scans, home_position
@@ -98,6 +98,13 @@ class SimDrive:
         # Reads 0x6040 and 0x6060, and acts on them, only every `sample` scans: a drive
         # that handles commands in a slow background loop.
         self.sample = sample
+        # PP: statusword bit 12 stays 1 this many scans after bit 4 falls, as on a drive
+        # whose set-point buffer is still full.
+        self.pp_busy_scans = pp_busy_scans
+        self.pp_ack, self.pp_busy_left = False, 0
+        self.setpoints = []         # (target, bit 5) of each PP set-point the drive took
+        self.extra_sw = 0           # statusword bits the test sets: warning, bit 13
+        self.error_code = 0         # 0x603F
         self.display = 0
         self.fault_persists = False
         self.override_sw = None
@@ -118,15 +125,18 @@ class SimDrive:
     def statusword(self):
         if self.override_sw is not None:
             return self.override_sw
-        sw = STATE_BITS[self.state] | VOLTAGE | REMOTE
+        sw = STATE_BITS[self.state] | VOLTAGE | REMOTE | self.extra_sw
         if self.state == OE and self.display == 6:
             sw |= self.homing_phase
+        if self.state == OE and self.display == 1 and self.pp_ack:
+            sw |= 0x1000
         return sw
 
     # events from outside the FB
 
     def fault(self, persists=False):
         self.fault_persists = persists
+        self.error_code = 0x8611  # following error, a CiA 301 class code
         self._move('fault_reaction_active', None)
         self.timer = 0
 
@@ -144,6 +154,8 @@ class SimDrive:
 
     def _move(self, to, cw):
         if to != self.state:
+            if self.state == 'fault':
+                self.error_code = 0
             self.transitions.append((self.state, to, cw))
             self.state = to
             if to == 'quick_stop_active':
@@ -194,6 +206,7 @@ class SimDrive:
                 self.display = wanted
 
         self._homing(accepted)
+        self._profile_position(accepted, target)
         self._motion(target)
         self.last = {'cw': cw, 'mode_out': mode_out, 'target': target,
                      'velocity': velocity, 'torque': torque, 'position': position}
@@ -301,6 +314,25 @@ class SimDrive:
             self.position += 5
             self.homing_left -= 1
 
+    def _profile_position(self, cw, target):
+        """The PP set-point handshake: a rising edge on bit 4 is a new set-point, taken
+        only while bit 12 is 0, and bit 12 says it was taken until bit 4 is low again."""
+        if self.state != OE or self.display != 1:
+            self.pp_ack = False
+            return
+        if cw & 0x10 and not self.prev_accepted & 0x10:
+            if self.pp_ack:
+                self.violation(f'0x{cw:04X}: new set-point while bit 12 still showed the '
+                               f'last one: not taken')
+            else:
+                self.pp_ack, self.pp_busy_left = True, self.pp_busy_scans
+                self.setpoints.append((target, bool(cw & 0x20)))
+        elif self.pp_ack and not cw & 0x10:
+            if self.pp_busy_left:
+                self.pp_busy_left -= 1
+            else:
+                self.pp_ack = False
+
     def _motion(self, target):
         if self.state == OE and self.display == 8:
             # CSP with a following error: halfway to the target each cycle.
@@ -325,6 +357,7 @@ class Rig:
             self.config[name] = value
         self.enable, self.mode, self.reset, self.quick_stop = False, 0, False, False
         self.inputs_valid = True  # FALSE: the FB's inputs read 0, as after a bus stop
+        self.halt, self.new_set_point, self.change_immediately = False, False, False
         self.stop_held = False  # a quick stop was asked for and has not been released
         self.caller = None  # writes set-points after the call while bValid
         self.always = None  # writes before the call, valid or not
@@ -335,24 +368,27 @@ class Rig:
 
     def scan(self):
         d = self.drive
-        self.history.append((d.statusword(), d.display, d.position))
+        self.history.append((d.statusword(), d.display, d.position, d.error_code))
         if self.quick_stop:
             self.stop_held = True
         elif not self.enable and d.state in (SOD, 'not_ready_to_switch_on'):
             self.stop_held = False
-        sw, display, position = self.history[max(0, len(self.history) - 1 - self.lag)]
+        sw, display, position, code = self.history[max(0, len(self.history) - 1 - self.lag)]
         self.io['nStatusword'] = sw
         self.io['nModesDisplay'] = display
+        self.io['nErrorCode'] = code
         if self.copy_position:
             self.io['nPositionActual'] = position
         if not self.inputs_valid:
-            for name in ('nStatusword', 'nModesDisplay', 'nPositionActual'):
+            for name in ('nStatusword', 'nModesDisplay', 'nPositionActual', 'nErrorCode'):
                 self.io[name] = 0
         if self.always:
             self.always(self)
         self.out = self.fb.scan(self.now, bEnable=self.enable, nMode=self.mode,
                                 bReset=self.reset, bQuickStop=self.quick_stop,
-                                bInputsValid=self.inputs_valid,
+                                bInputsValid=self.inputs_valid, bHalt=self.halt,
+                                bNewSetPoint=self.new_set_point,
+                                bChangeImmediately=self.change_immediately,
                                 stConfig=self.config, stDrive=self.io)
         if self.out['bValid'] and self.caller:
             self.caller(self)
@@ -2004,6 +2040,196 @@ class InputsInvalid(TemplateCase):
         self.assertFalse(rig.out['bError'])
 
 
+class DriveStatus(TemplateCase):
+    """What the FB passes on from the drive, and the torque limits it leaves alone."""
+
+    def test_the_warning_is_passed_on_and_changes_nothing(self):
+        for lag in (0, 2):
+            with self.subTest(lag=lag):
+                rig = self.running(lag=lag)
+                rig.drive.extra_sw = 0x0080
+                n = rig.until(lambda r: r.out['bWarning'], what='bWarning')
+                self.assertEqual(n, lag + 1)
+                rig.run(20)
+                self.assertTrue(rig.out['bValid'])
+                self.assertFalse(rig.out['bError'])
+                self.assertEqual(rig.drive.state, OE)
+                rig.drive.extra_sw = 0
+                rig.until(lambda r: not r.out['bWarning'], what='bWarning gone')
+        rig = self.make()
+        rig.drive.extra_sw = 0x0080
+        rig.run(3)
+        self.assertTrue(rig.out['bWarning'])
+        self.assertEqual(rig.out['eDriveState'].name, 'SwitchOnDisabled')
+
+    def test_bit_13_is_a_following_error_only_in_pp_and_csp(self):
+        # PV calls it max slippage; in CSV and CST it is reserved.
+        for mode, expected in ((8, True), (1, True), (3, False), (9, False), (10, False)):
+            with self.subTest(mode=mode):
+                rig = self.running(mode=mode)
+                self.assertFalse(rig.out['bFollowingError'])
+                rig.drive.extra_sw = 0x2000
+                rig.run(3)
+                self.assertEqual(rig.out['bFollowingError'], expected)
+                self.assertTrue(rig.out['bValid'])  # the drive decides what it means
+
+    def test_bit_13_is_read_in_the_mode_0x6061_shows(self):
+        for lag in (0, 2):
+            with self.subTest(lag=lag):
+                rig = self.running(mode=3, lag=lag)
+                rig.drive.extra_sw = 0x2000
+                rig.mode = 8
+                seen = set()
+                for _ in range(40):
+                    rig.scan()
+                    shown = rig.io['nModesDisplay']
+                    self.assertEqual(rig.out['bFollowingError'], shown in (1, 8))
+                    seen.add(shown)
+                self.assertEqual(seen, {3, 8})
+
+    def test_0x603f_is_passed_on(self):
+        rig = self.running(lag=1)
+        self.assertEqual(rig.out['nDriveErrorCode'], 0)
+        rig.drive.fault()
+        rig.error(ERR['drive_fault'])
+        self.assertEqual(rig.out['nDriveErrorCode'], 0x8611)
+        rig.inputs_valid = False  # the input reads 0: the output is held
+        rig.scan()
+        self.assertEqual(rig.out['nDriveErrorCode'], 0x8611)
+        rig.inputs_valid = True
+        rig.pulse_reset()
+        rig.valid()
+        self.assertEqual(rig.out['nDriveErrorCode'], 0)
+
+    def test_torque_limits_are_the_callers(self):
+        limits = {'nMaxTorque': 300, 'nPositiveTorqueLimit': 250, 'nNegativeTorqueLimit': 200}
+        rig = self.make()
+        for name, value in limits.items():
+            rig.io[name] = value
+        rig.always = lambda r: self.assertEqual({n: r.io[n] for n in limits}, limits)
+        rig.enable, rig.mode = True, 8
+        rig.valid()
+        rig.drive.fault()
+        rig.error(ERR['drive_fault'])
+        rig.pulse_reset()
+        rig.valid()
+        rig.quick_stop = True
+        rig.scan()
+        rig.quick_stop, rig.enable = False, False
+        rig.at_rest()
+        rig.scan()
+
+
+class Halt(TemplateCase):
+
+    def test_halt_goes_out_only_while_valid(self):
+        for lag in (0, 2):
+            with self.subTest(lag=lag):
+                rig = self.make(lag=lag)
+                rig.halt = True
+                rig.enable, rig.mode = True, 1
+                rig.valid()
+                self.assertTrue(all(not w & 0x0100 for w in rig.words[:-1]))
+                self.assertEqual(rig.words[-1], 0x010F)  # from the first scan of bValid
+                rig.run(5)
+                self.assertEqual(set(rig.words[-5:]), {0x010F})
+                rig.halt = False
+                rig.scan()
+                self.assertEqual(rig.words[-1], 0x000F)
+                rig.halt = True
+                rig.scan()
+                mark = len(rig.words)
+                rig.enable = False
+                rig.at_rest()
+                self.assertTrue(all(not w & 0x0100 for w in rig.words[mark:]))
+
+
+class ProfilePositionHandshake(TemplateCase):
+    """bNewSetPoint: bit 4 out on a bit 12 at 0, held until bit 12 shows 1."""
+
+    def pulse(self, rig, target):
+        rig.io['nTargetPosition'] = target
+        rig.new_set_point = True
+        rig.scan()
+        rig.new_set_point = False
+
+    def acked(self, rig):
+        rig.until(lambda r: r.out['bSetPointAck'], what='bSetPointAck')
+
+    def test_one_set_point_per_edge(self):
+        for lag, settle, sample in product((0, 1, 2, 3), (1, 2), (1, 2)):
+            with self.subTest(lag=lag, settle=settle, sample=sample):
+                rig = self.running(mode=1, lag=lag, settle=settle, sample=sample)
+                self.assertFalse(rig.out['bSetPointAck'])
+                mark = len(rig.words)
+                self.pulse(rig, 5000)
+                self.assertFalse(rig.out['bSetPointAck'])
+                self.acked(rig)
+                rig.run(20)
+                self.assertTrue(rig.out['bSetPointAck'])
+                self.assertEqual(rig.drive.setpoints, [(5000, False)])
+                self.assertEqual(rig.distinct_words(mark), [0x001F, 0x000F])
+                self.assertFalse(rig.drive.pp_ack)  # the drive is free for the next
+
+    def test_the_next_edge_waits_for_bit_12_at_0(self):
+        # Right after the acknowledge the drive still shows bit 12, a late statusword or a
+        # set-point buffer still full: bit 4 then would be lost.
+        for lag, busy in product((0, 1, 2, 3), (0, 5)):
+            with self.subTest(lag=lag, busy=busy):
+                rig = self.running(mode=1, lag=lag, pp_busy_scans=busy)
+                self.pulse(rig, 1000)
+                self.acked(rig)
+                self.pulse(rig, 2000)
+                self.acked(rig)
+                rig.run(20)
+                self.assertEqual(rig.drive.setpoints, [(1000, False), (2000, False)])
+
+    def test_an_edge_before_the_acknowledge_is_kept(self):
+        for lag in (1, 2, 3):
+            with self.subTest(lag=lag):
+                rig = self.running(mode=1, lag=lag, pp_busy_scans=3)
+                self.pulse(rig, 1000)
+                rig.until(lambda r: r.drive.setpoints, what='the first taken')
+                self.assertFalse(rig.out['bSetPointAck'])
+                self.pulse(rig, 2000)
+                acks = []
+                rig.until(lambda r: acks.append(r.out['bSetPointAck'])
+                          or len(r.drive.setpoints) == 2, what='the second taken')
+                self.acked(rig)
+                self.assertNotIn(True, acks)  # not for the first, with the second asked
+                self.assertEqual(rig.drive.setpoints, [(1000, False), (2000, False)])
+
+    def test_change_immediately_goes_out_in_pp_only(self):
+        rig = self.running(mode=1)
+        rig.change_immediately = True
+        self.pulse(rig, 3000)
+        self.acked(rig)
+        self.assertEqual(rig.drive.setpoints, [(3000, True)])
+        for mode in (8, 3):
+            with self.subTest(mode=mode):
+                rig = self.running(mode=mode)
+                rig.change_immediately = True
+                mark = len(rig.words)
+                self.pulse(rig, rig.io['nTargetPosition'])
+                rig.run(10)
+                self.assertEqual(set(rig.words[mark:]), {0x000F})
+                self.assertFalse(rig.out['bSetPointAck'])
+
+    def test_a_way_down_drops_the_handshake(self):
+        rig = self.running(mode=1, lag=3)
+        self.pulse(rig, 1000)
+        rig.enable = False  # bit 4 out, the acknowledge not seen yet
+        rig.at_rest()
+        self.assertFalse(rig.out['bSetPointAck'])
+        rig.enable = True
+        rig.valid()
+        mark = len(rig.words) - 1
+        rig.run(10)
+        self.assertEqual(set(rig.words[mark:]), {0x000F})
+        self.assertEqual(rig.drive.setpoints, [(1000, False)])
+        self.assertFalse(rig.out['bSetPointAck'])
+
+
 class Errors(TemplateCase):
 
     def test_transitions_the_drive_refuses_time_out(self):
@@ -2586,6 +2812,58 @@ BROKEN_RULES = {
         '    IF bQuickStop THEN\n        bQuickStopHeld := TRUE;\n    END_IF\n',
         '',
         InputsInvalid, 'test_a_quick_stop_asked_meanwhile_goes_out'),
+    '0x603F read while bInputsValid is FALSE': (
+        'fbInputsInvalid(IN := NOT bInputsValid, PT := stConfig.tInputsInvalid);\n',
+        'fbInputsInvalid(IN := NOT bInputsValid, PT := stConfig.tInputsInvalid);\n'
+        'nDriveErrorCode := stDrive.nErrorCode;\n',
+        DriveStatus, 'test_0x603f_is_passed_on'),
+    'bit 13 taken for a following error in every mode': (
+        '                       AND ((stDrive.nModesDisplay = 1)\n'
+        '                            OR (stDrive.nModesDisplay = 8));',
+        '                       AND TRUE;',
+        DriveStatus, 'test_bit_13_is_a_following_error_only_in_pp_and_csp'),
+    'bit 13 read in the mode asked, not the mode shown': (
+        'OR (stDrive.nModesDisplay = 8));',
+        'OR (nMode = 8));',
+        DriveStatus, 'test_bit_13_is_read_in_the_mode_0x6061_shows'),
+    'halt never sent': (
+        '            IF bHalt THEN\n',
+        '            IF FALSE THEN\n',
+        Halt, 'test_halt_goes_out_only_while_valid'),
+    'a new set-point sent on the last acknowledge': (
+        'ELSIF bSetPointAsked AND ((stDrive.nStatusword AND 16#1000) = 0) THEN',
+        'ELSIF bSetPointAsked THEN',
+        ProfilePositionHandshake, 'test_the_next_edge_waits_for_bit_12_at_0'),
+    'bit 4 held after the acknowledge': (
+        '                bSetPointOut := FALSE;\n',
+        '',
+        ProfilePositionHandshake, 'test_the_next_edge_waits_for_bit_12_at_0'),
+    'an edge before the acknowledge lost': (
+        '        IF fbSetPointTrig.Q THEN\n',
+        '        IF fbSetPointTrig.Q AND NOT bSetPointOut THEN\n',
+        ProfilePositionHandshake, 'test_an_edge_before_the_acknowledge_is_kept'),
+    'acknowledged with another set-point still asked': (
+        '                bSetPointAck := NOT bSetPointAsked;',
+        '                bSetPointAck := TRUE;',
+        ProfilePositionHandshake, 'test_an_edge_before_the_acknowledge_is_kept'),
+    'the handshake outside PP': (
+        'IF (eStep <> E_Cia402Step.Running) OR (nMode <> 1) THEN',
+        'IF eStep <> E_Cia402Step.Running THEN',
+        ProfilePositionHandshake, 'test_change_immediately_goes_out_in_pp_only'),
+    'change set immediately outside PP': (
+        'IF bChangeImmediately AND (nMode = 1) THEN',
+        'IF bChangeImmediately THEN',
+        ProfilePositionHandshake, 'test_change_immediately_goes_out_in_pp_only'),
+    'change set immediately never sent': (
+        'stDrive.nControlword := stDrive.nControlword OR 16#0020;',
+        ';',
+        ProfilePositionHandshake, 'test_change_immediately_goes_out_in_pp_only'),
+    'the handshake kept through a way down': (
+        '        bSetPointAsked := FALSE;\n'
+        '        bSetPointOut   := FALSE;\n'
+        '        bSetPointAck   := FALSE;\n',
+        '',
+        ProfilePositionHandshake, 'test_a_way_down_drops_the_handshake'),
 }
 
 
@@ -2700,7 +2978,9 @@ class PdoTables(unittest.TestCase):
     def test_every_object_the_fb_exchanges_is_in_a_table(self):
         members = {'nStatusword': '6041', 'nModesDisplay': '6061',
                    'nPositionActual': '6064', 'nControlword': '6040',
-                   'nModesOfOperation': '6060', 'nTargetPosition': '607A'}
+                   'nModesOfOperation': '6060', 'nTargetPosition': '607A',
+                   'nErrorCode': '603F', 'nMaxTorque': '6072',
+                   'nPositiveTorqueLimit': '60E0', 'nNegativeTorqueLimit': '60E1'}
         mapped = {i for _, rows in self.tables().values() for _, i in rows}
         self.assertLessEqual(set(members.values()), mapped)
 
