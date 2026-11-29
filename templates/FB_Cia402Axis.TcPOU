@@ -54,6 +54,18 @@
                     the slave not in OP). Nothing is read and no step
                     changes; the outputs are held, but for bQuickStop.
                     Longer than tInputsInvalid: 16#8116. Default TRUE.
+    bHalt           TRUE: controlword bit 8, while bValid only. The drive
+                    stops as 0x605D says and stays enabled. A profile mode
+                    bit: in the cyclic modes, stop with the set-points.
+    bNewSetPoint    PP only, while bValid: a rising edge sends 0x607A as a
+                    new set-point, with bit 5 = bChangeImmediately. Bit 4
+                    goes out once statusword bit 12 shows 0, and is held
+                    until it shows 1: then bSetPointAck. Use it or bit 4 of
+                    nModeBits, not both.
+
+    bWarning, bFollowingError and nDriveErrorCode show statusword bit 7,
+    bit 13 in PP and CSP (0x6061 1 or 8) and stDrive.nErrorCode (0x603F),
+    as read; they change no step. The torque limits in stDrive are yours.
 
     Enabling always starts from Switch on disabled: a drive found anywhere
     else is taken down first, never taken over as it is. An error takes
@@ -129,6 +141,9 @@ VAR_INPUT
     bQuickStop   : BOOL;            // TRUE: T11, held. Not a safety stop
     bInputsValid : BOOL := TRUE;    // FALSE: the inputs are not the drive's
     stConfig     : ST_Cia402Config; // timeouts, reset retries, standstill
+    bHalt        : BOOL;            // TRUE: controlword bit 8, while bValid
+    bNewSetPoint : BOOL;            // PP: rising edge, 0x607A as a new one
+    bChangeImmediately : BOOL;      // PP: controlword bit 5
 END_VAR
 VAR_OUTPUT
     bValid      : BOOL;           // in nMode: the set-points are yours
@@ -136,6 +151,10 @@ VAR_OUTPUT
     bError      : BOOL;
     nErrorID    : UDINT;          // 0 = none, else a cErr code below
     eDriveState : E_Cia402State;  // decoded from 0x6041
+    bWarning        : BOOL;       // statusword bit 7: the drive runs on
+    bFollowingError : BOOL;       // statusword bit 13 in PP or CSP
+    nDriveErrorCode : UINT;       // stDrive.nErrorCode (0x603F), as read
+    bSetPointAck    : BOOL;       // PP: the drive took the last set-point
 END_VAR
 VAR_IN_OUT
     stDrive : ST_Cia402Drive;     // this axis' process data
@@ -145,6 +164,7 @@ VAR
     eStepPrev        : E_Cia402Step := E_Cia402Step.Disabled;
     eDrivePrev       : E_Cia402State := E_Cia402State.Unknown;
     fbResetTrig      : R_TRIG;
+    fbSetPointTrig   : R_TRIG;
     fbStepTimer      : TON;       // the timeout of the step it is in
     fbStandstill     : TON;
     fbQuickStopTimer : TON;       // the drive has not taken 0x0002
@@ -169,6 +189,8 @@ VAR
     bUpWordOut       : BOOL;      // T2 or T3 sent, not yet seen taken
     bSetModeLastScan : BOOL;      // last scan's outputs were SetMode's
     bRunningLastScan : BOOL;      // last scan's outputs were Running's
+    bSetPointAsked   : BOOL;      // bNewSetPoint rose, bit 4 not yet out
+    bSetPointOut     : BOOL;      // bit 4 out, bit 12 not yet seen
     nResetCount      : UINT;
 END_VAR
 VAR CONSTANT
@@ -254,9 +276,19 @@ ELSE
         eDriveState := E_Cia402State.Unknown;
     END_IF
 
+    // What the drive reports beside its state, as read: the warning, in any
+    // state; bit 13 in the mode 0x6061 shows, a following error only in PP
+    // and CSP (in PV it is max slippage, in homing the homing error); 0x603F.
+    bWarning        := (stDrive.nStatusword AND 16#0080) <> 0;
+    bFollowingError := ((stDrive.nStatusword AND 16#2000) <> 0)
+                       AND ((stDrive.nModesDisplay = 1)
+                            OR (stDrive.nModesDisplay = 8));
+    nDriveErrorCode := stDrive.nErrorCode;
+
     // 2. Every block that carries state is called here, once per scan, above
     //    the state machine that reads it.
     fbResetTrig(CLK := bReset);
+    fbSetPointTrig(CLK := bNewSetPoint);
 
     bStepEntered := (eStep <> eStepPrev);
     bDriveMoved  := (eDriveState <> eDrivePrev);
@@ -656,6 +688,32 @@ ELSE
 
     // 5. Outputs, from the step the FB is in after this scan's transitions:
     //    the word sent always belongs to the step that holds it.
+
+    // The PP set-point handshake (the skill's references/modes.md), in
+    // Running only. A bNewSetPoint edge sends bit 4 once statusword bit 12
+    // shows 0: a 1 still there is the last set-point's, and the drive would
+    // not take another. Bit 4 is held until bit 12 shows 1, the drive's
+    // acknowledge. An edge before that is kept for the next one.
+    IF (eStep <> E_Cia402Step.Running) OR (nMode <> 1) THEN
+        bSetPointAsked := FALSE;
+        bSetPointOut   := FALSE;
+        bSetPointAck   := FALSE;
+    ELSE
+        IF fbSetPointTrig.Q THEN
+            bSetPointAsked := TRUE;
+            bSetPointAck   := FALSE;
+        END_IF
+        IF bSetPointOut THEN
+            IF (stDrive.nStatusword AND 16#1000) <> 0 THEN
+                bSetPointOut := FALSE;
+                bSetPointAck := NOT bSetPointAsked;
+            END_IF
+        ELSIF bSetPointAsked AND ((stDrive.nStatusword AND 16#1000) = 0) THEN
+            bSetPointAsked := FALSE;
+            bSetPointOut   := TRUE;
+        END_IF
+    END_IF
+
     CASE eStep OF
 
         E_Cia402Step.Disabled, E_Cia402Step.Error:
@@ -747,12 +805,22 @@ ELSE
 
         E_Cia402Step.Running:
             // The caller's bits from the second scan on: on the first, the
-            // caller has not seen bValid yet.
+            // caller has not seen bValid yet. The FB's own inputs count at
+            // once.
             IF (nMode = 6) OR NOT bRunningLastScan THEN
                 stDrive.nControlword := 16#000F;
             ELSE
                 stDrive.nControlword := 16#000F
                                         OR (stDrive.nModeBits AND cModeBits);
+            END_IF
+            IF bHalt THEN
+                stDrive.nControlword := stDrive.nControlword OR 16#0100;
+            END_IF
+            IF bSetPointOut THEN
+                stDrive.nControlword := stDrive.nControlword OR 16#0010;
+            END_IF
+            IF bChangeImmediately AND (nMode = 1) THEN
+                stDrive.nControlword := stDrive.nControlword OR 16#0020;
             END_IF
 
         E_Cia402Step.QuickStop:

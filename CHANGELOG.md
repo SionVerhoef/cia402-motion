@@ -36,6 +36,16 @@
   Haiku 5.5; near-misses 3/69 on Opus (all the TwinCAT NC axis borderline), none on Haiku.
   The last wording change made no measurable difference. See `evals/README.md`.
 
+**Templates**
+
+- `FB_Cia402Axis`: drive status outputs `bWarning` (statusword bit 7), `bFollowingError` (bit
+  13, only while 0x6061 shows PP or CSP) and `nDriveErrorCode` (0x603F, via the new
+  `stDrive.nErrorCode`); `bHalt` (controlword bit 8, in Running); optional torque limits 0x6072
+  and 0x60E0/0x60E1 in `stDrive`, starting at 1000 (rated torque) and never written by the FB,
+  in both PDO tables; and a PP set-point handshake (`bNewSetPoint`, `bChangeImmediately`,
+  `bSetPointAck`) that sends bit 4 only once bit 12 shows 0 and holds it until bit 12 shows 1.
+  Reviewed and simulated, not compiled: README, *Status*. The FB now has 19 pins.
+
 ## 0.3.0 — 2026-11-27
 
 `FB_Cia402Axis` compiles in TwinCAT XAE and matches the bench protocol against a simulated

@@ -1,7 +1,9 @@
 # Bench test: the first run of FB_Cia402Axis on a drive
 
-`FB_Cia402Axis` compiles clean in TwinCAT 3.1.4024.55 and has matched every scenario below
-against a simulated drive, but it has never run on a drive (`README.md`, Status). This is the
+`FB_Cia402Axis` as of v0.3.0 compiles clean in TwinCAT 3.1.4024.55 and has matched every
+scenario below against a simulated drive, but it has never run on a drive (`README.md`,
+Status). The status outputs, `bHalt`, the torque limits and the PP handshake added since have
+not been compiled: section 1 is their first build. This is the
 protocol for its first run on one: compile it, run one drive through every scenario below at
 reduced limits, and record what matched the simulation.
 Run it again for each new drive family.
@@ -34,7 +36,8 @@ on.
 - **Limits set in the drive**, in its startup list or by SDO, so that a wrong word cannot
   do much: max torque 0x6072, max motor speed 0x6080, following-error window 0x6065, and
   software position limits 0x607D if the drive has them. Low values, well below the motor's
-  rating.
+  rating. Torque limits can also come from the PLC, through `stDrive.nMaxTorque` or the
+  0x60E0/0x60E1 pair if mapped (`README.md`, Reduced torque limits); they start at 1000, rated torque, so set them low.
 - **Stop behaviour known**: read 0x605A, 0x605B, 0x605C and 0x605E, and look the drive up in
   `../references/vendors/` (by name, or by 0x1018 vendor ID).
 

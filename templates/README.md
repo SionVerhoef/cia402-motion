@@ -5,11 +5,16 @@ state machine into Operation enabled in the mode you ask for, homes it, switches
 it down again, with a quick stop if you ask for one, and resets faults, keeping to the rules in
 `../references/state-machine.md`.
 
-> **Status: compiles clean in TwinCAT 3.1.4024.55; matches all `bench-test.md` scenarios
-> against a simulated drive in TwinCAT; not yet run on a real drive.** twincat-st's
-> `st_review.py` reports no high findings. Its mediums are CP23 (12 pins, where PLCopen suggests about 10) and X12 for each
+> **Status: the FB of v0.3.0 compiles clean in TwinCAT 3.1.4024.55 and matches all
+> `bench-test.md` scenarios against a simulated drive in TwinCAT; not yet run on a real
+> drive. Added since, and not compiled yet:** the drive status outputs (`bWarning`,
+> `bFollowingError`, `nDriveErrorCode`), `bHalt`, the torque limits in `stDrive` and the PP
+> set-point handshake (`bNewSetPoint`). They are reviewed and run against the simulated drive
+> of `tests/test_templates.py`, nothing more. twincat-st's
+> `st_review.py` reports no high findings. Its mediums are CP23 (19 pins, where PLCopen suggests about 10) and X12 for each
 > timer and edge trigger, which are not called while `bInputsValid` is FALSE: on purpose, so
-> that their time runs on and a `bReset` edge held through the gap is seen after it. And
+> that their time runs on and a `bReset` or `bNewSetPoint` edge held through the gap is seen
+> after it. And
 > `tests/test_templates.py` runs the FB's own text against a simulated drive. It has not been
 > compiled in CODESYS, and it has never driven a real drive. Test it with
 > reduced torque and speed limits before anyone stands near the machine, following
@@ -61,20 +66,48 @@ changed.
 | `bQuickStop` | BOOL in | TRUE, one scan is enough: quick stop, 0x0002 held, over `bEnable`. See *Quick stop*. Not a safety function |
 | `bInputsValid` | BOOL in, default TRUE | FALSE: the inputs are not the drive's. See *Inputs that are not the drive's* |
 | `stConfig` | `ST_Cia402Config` in | The defaults are in the type. Not checked: a zero timeout times out at once |
+| `bHalt` | BOOL in | TRUE: controlword bit 8, while `bValid`. See *Halt* |
+| `bNewSetPoint` | BOOL in | PP, while `bValid`: rising edge, 0x607A as a new set-point. See *PP set-points* |
+| `bChangeImmediately` | BOOL in | PP, while `bValid`: controlword bit 5, change set immediately |
 | `bValid` | BOOL out | Enabled in `nMode`: the set-points in `stDrive` are yours |
 | `bBusy` | BOOL out | On the way to what `bEnable` asks |
 | `bError`, `nErrorID` | out | The error codes are below |
 | `eDriveState` | `E_Cia402State` out | For an HMI or a diagnosis |
+| `bWarning` | BOOL out | Statusword bit 7: the drive runs on, the cause is in its own objects |
+| `bFollowingError` | BOOL out | Statusword bit 13 while 0x6061 shows PP or CSP. In other modes bit 13 means something else, and this stays FALSE |
+| `nDriveErrorCode` | UINT out | `stDrive.nErrorCode` (0x603F) as read, if you map and copy it |
+| `bSetPointAck` | BOOL out | PP: the drive took the set-point of the last `bNewSetPoint` edge |
 | `stDrive` | `ST_Cia402Drive` in-out | Fill its inputs before the call, send its outputs after |
 
-**Set-points.** From `bValid` on, 0x607A, 0x60FF, 0x6071 and `stDrive.nModeBits` (the PP
-handshake, halt) are yours. Start a trajectory from where the FB left them: on every rising
+**Set-points.** From `bValid` on, 0x607A, 0x60FF, 0x6071 and `stDrive.nModeBits` (controlword
+bits 4-6, 8 and 9) are yours. Start a trajectory from where the FB left them: on every rising
 edge of `bValid`, which comes after enabling, after homing and after a mode switch. Before T4,
 and whenever the drive is out of Operation enabled, the FB holds them where enabling cannot
 move the motor: 0x607A at 0x6064, 0x60FF and 0x6071 at 0, `nModeBits` at 0. While the drive is
 still enabled and they are not yours (on the way down, in an error, during a mode switch), the
 FB leaves them as you left them, so it never steps a set-point the drive is following. A mode
 switch makes the new mode's own set-point safe a scan before it writes 0x6060.
+
+**What the drive reports.** `bWarning`, `bFollowingError` and `nDriveErrorCode` are read each
+scan and held while `bInputsValid` is FALSE, as every other output; none of them changes a
+step. A following error usually ends in a drive fault, which the FB reports as 16#8110: read
+`nDriveErrorCode` then, before `bReset`, since some drives clear 0x603F on the reset
+(`../references/errors.md`). Bit 13 is read in the mode 0x6061 shows, not the one asked for:
+during a mode switch the statusword still speaks the old mode.
+
+**Reduced torque limits.** `stDrive` carries 0x6072 (max torque) and 0x60E0/0x60E1 (positive
+and negative torque limit), on most drives in thousandths of rated torque
+(`../references/units.md`), for a first run at reduced limits set from the PLC. They are yours: the FB never writes them. Map the ones the drive has.
+**Each starts at 1000, rated torque: set your own reduced value before `bEnable`.** The start
+value is there so that a limit mapped and forgotten is not 0, which is no torque: an axis with
+a load on it, a vertical one most of all, could not hold it. Limits set in the drive's start-up list, as `bench-test.md` asks, need no
+mapping.
+
+**Halt.** `bHalt` TRUE sets controlword bit 8 while `bValid`, from its first scan: the drive
+stops as 0x605D says, stays in Operation enabled, and carries on when it falls. Halt belongs to
+the profile modes (PP, PV, PT): in CSP, CSV and CST stop the axis through the set-points
+(`../references/modes.md`). The FB does not send it during a homing run, where drives differ:
+LinMot's does not support it there. Bit 8 of `nModeBits` does the same from the second scan of `bValid`.
 
 **Errors.** An error takes the drive down the way `bEnable` FALSE does, and the FB stays down
 until `bReset`. **A reset does not start the axis**: the FB enables again only once `bEnable`
@@ -130,7 +163,7 @@ bRun` and `bQuickStop := NOT bLineOk`: the line coming back restarts nothing, `b
 and rise.
 
 Not a safety function: `../references/safety-boundary.md`. To pause an axis and carry on, use
-halt, bit 8 of `nModeBits`. A quick stop ends with the drive switched off.
+`bHalt`. A quick stop ends with the drive switched off.
 
 **On the way down.** While 0x000F may still be on its way, the FB leaves Switched on and Ready to
 switch on with 0x0002 where `cia402.py plan` says 0x0000. From those two states both words go to
@@ -229,21 +262,24 @@ vendor page. Beckhoff's EL72x1 in DS402, for one, has fixed PDOs of one object e
 
 ### CSP, with drive-based homing
 
-`python3 scripts/cia402.py pdo --mode csp,hm --rx 6040 6060 607A --tx 6041 6061 6064 603F`
+`python3 scripts/cia402.py pdo --mode csp,hm --rx 6040 6060 607A 6072 60E0 60E1 --tx 6041 6061 6064 603F`
 
 | PDO | Object | Name | Type | In `stDrive` |
 |---|---|---|---|---|
 | RxPDO | 0x6040 | Controlword | UINT | `nControlword` |
 | RxPDO | 0x6060 | Modes of operation | SINT | `nModesOfOperation` |
 | RxPDO | 0x607A | Target position | DINT | `nTargetPosition` |
+| RxPDO | 0x6072 | Max torque | UINT | `nMaxTorque`, optional: see *Reduced torque limits* |
+| RxPDO | 0x60E0 | Positive torque limit value | UINT | `nPositiveTorqueLimit`, optional |
+| RxPDO | 0x60E1 | Negative torque limit value | UINT | `nNegativeTorqueLimit`, optional |
 | TxPDO | 0x6041 | Statusword | UINT | `nStatusword` |
 | TxPDO | 0x6061 | Modes of operation display | SINT | `nModesDisplay` |
 | TxPDO | 0x6064 | Position actual value | DINT | `nPositionActual` |
-| TxPDO | 0x603F | Error code | UINT | not used by the FB: read it on 16#8110 |
+| TxPDO | 0x603F | Error code | UINT | `nErrorCode`, optional: out as `nDriveErrorCode`; read it on 16#8110 |
 
 ### PP, with drive-based homing
 
-`python3 scripts/cia402.py pdo --mode pp,hm --rx 6040 6060 607A 6081 --tx 6041 6061 6064 603F`
+`python3 scripts/cia402.py pdo --mode pp,hm --rx 6040 6060 607A 6081 6072 60E0 60E1 --tx 6041 6061 6064 603F`
 
 | PDO | Object | Name | Type | In `stDrive` |
 |---|---|---|---|---|
@@ -251,13 +287,26 @@ vendor page. Beckhoff's EL72x1 in DS402, for one, has fixed PDOs of one object e
 | RxPDO | 0x6060 | Modes of operation | SINT | `nModesOfOperation` |
 | RxPDO | 0x607A | Target position | DINT | `nTargetPosition` |
 | RxPDO | 0x6081 | Profile velocity | UDINT | not in `stDrive`: yours to write |
+| RxPDO | 0x6072 | Max torque | UINT | `nMaxTorque`, optional: see *Reduced torque limits* |
+| RxPDO | 0x60E0 | Positive torque limit value | UINT | `nPositiveTorqueLimit`, optional |
+| RxPDO | 0x60E1 | Negative torque limit value | UINT | `nNegativeTorqueLimit`, optional |
 | TxPDO | 0x6041 | Statusword | UINT | `nStatusword`, bit 12 for the set-point handshake |
 | TxPDO | 0x6061 | Modes of operation display | SINT | `nModesDisplay` |
 | TxPDO | 0x6064 | Position actual value | DINT | `nPositionActual` |
-| TxPDO | 0x603F | Error code | UINT | not used by the FB: read it on 16#8110 |
+| TxPDO | 0x603F | Error code | UINT | `nErrorCode`, optional: out as `nDriveErrorCode`; read it on 16#8110 |
 
-In PP each move is the handshake in `../references/modes.md`: write 0x607A, set bit 4 in
-`nModeBits`, wait for statusword bit 12, clear bit 4. Without 0x6060 and 0x6061 in the mapping,
+**PP set-points.** Each move is the handshake in `../references/modes.md`, and the FB runs it:
+write 0x607A, then give `bNewSetPoint` a rising edge, with `bChangeImmediately` TRUE to replace
+the move under way rather than queue the new one behind it. The FB sends bit 4 once statusword
+bit 12 shows 0, holds it until bit 12 shows 1, then drops it and sets `bSetPointAck`. A bit 12
+still at 1 from the last set-point (a late statusword, or a drive whose buffer is full) would
+make the drive ignore the edge, so the FB waits for the 0. An edge that comes before the
+acknowledge is kept and sent next, and `bSetPointAck` waits for that one. The drive takes
+0x607A with the edge of bit 4: change it once `bSetPointAck` is TRUE, not before. There is no
+timeout: on a drive that never sets bit 12, `bSetPointAck` stays FALSE. Leaving `bValid` drops
+the handshake. Use it or bit 4 of `nModeBits`, not both.
+
+Without 0x6060 and 0x6061 in the mapping,
 write 0x6060 by SDO for every mode switch and copy 0x6061, read by SDO, into
 `stDrive.nModesDisplay`; otherwise the FB waits for a mode it cannot see and stops with 16#8105.
 
@@ -293,10 +342,11 @@ write 0x6060 by SDO for every mode switch and copy 0x6061, read by SDO, into
 `tests/st_subset.py` runs the Structured Text subset these files are written in, and refuses
 anything else. `tests/test_templates.py` runs `FB_Cia402Axis.st` with it, against a simulated
 drive built on the model drive in `tests/test_cia402.py`, with the statusword reaching the FB
-up to three cycles late and a following error in CSP. On every scan the simulation records a
+up to three cycles late, a following error in CSP and the PP set-point handshake. On every scan the simulation records a
 violation when the FB:
 
 - sends T9, T16, or bit 7 to a drive it has not seen in Fault, or bit 7 with the enable bits;
+- raises bit 4 in PP while statusword bit 12 still shows the last set-point;
 - cuts a quick stop short;
 - sends Enable operation after `bEnable` fell or while a quick stop holds it down (the
   simulation keeps its own account of that), or bit 4 outside homing before `bValid`;
@@ -336,6 +386,11 @@ compared with `cia402.py plan`, 0x0002 for T7 and T10 being the one difference. 
   drive refuses at once, with the earlier error still showing;
 - `bInputsValid` FALSE for one scan while running, for longer than `tInputsInvalid`, and with a
   quick stop asked meanwhile;
+- the warning, bit 13 in each mode and across a mode switch, 0x603F through a fault and a gap
+  in the inputs, torque limits left as the caller wrote them, and halt only while `bValid`;
+- the PP handshake at every lag, also on drives that need a steady word or read it slowly: one
+  set-point per edge, the next edge while the drive still shows bit 12, an edge before the
+  acknowledge, bit 5, and the handshake outside PP and through a way down;
 - the error paths.
 
 Each rule in the list `BROKEN_RULES` is broken on purpose in a copy of the text, and the scenario
