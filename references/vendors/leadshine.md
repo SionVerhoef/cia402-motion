@@ -158,7 +158,9 @@ machine waits for them [EM3E p. 22].
 
 - **EL8**: four RxPDO maps 0x1600–0x1603 and two TxPDO maps 0x1A00–0x1A01; up to two Rx and two
   Tx assigned at once, each with up to 8 objects and 32 bytes [EL8 pp. 306, 308]. Remap in Pre-Op;
-  it takes effect at SafeOp [EL8 p. 308]. Leadshine's 0x5004:0F bit 0 can block SDO writes to
+  it takes effect at SafeOp [EL8 p. 308]. The procedure clears 0x1C12/0x1C13:00, then the
+  mapping's :00, writes entries, count and assignment, and sets 0x1C12/0x1C13:00 last, although
+  the table on the same page lists 0x1C12:00 and 0x1C13:00 as read-only [EL8 p. 308]. Leadshine's 0x5004:0F bit 0 can block SDO writes to
   the mapping outside OP, bit 1 limits the count to 8 [EL8 pp. 65–66].
 - **EL8 default**: 0x1600 = controlword, 0x607A, 0x60B8 (CSP plus touch probe); 0x1A00 =
   0x603F, statusword, 0x6061, 0x6064, 0x60B9, 0x60BA, 0x60FD. 0x1601–0x1603 hold CSV, CST and

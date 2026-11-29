@@ -128,6 +128,9 @@ holds the stopped motor (dynamic brake or free run). The default is 0x0060 [p. 2
 - **Four RxPDOs (0x1600–0x1603) and four TxPDOs (0x1A00–0x1A03), up to 8 entries each**
   [pp. 376, 406–407]. **Only one of each can be assigned**: 0x1C12/0x1C13 sub-index 0 is 0 or
   1 [p. 408].
+- **Remap order**: 0x1C12/0x1C13:00 = 0, the mapping object's :00 = 0, its entries, its :00 = the
+  count, 0x1C12/0x1C13:01 = the mapping object, then :00 = 1 [p. 378]. The manual's example
+  clears 0x1600:00 while it edits 0x1601; clear the object you edit.
 - **The default is 0x1601/0x1A01**: controlword, 0x607A, 0x60FF, 0x6071 and 0x60B8 out;
   statusword, 0x6064, 0x606C, 0x6077, touch probe status and 0x60BA, and 0x60FD back. **0x6060
   and 0x6061 are not mapped**: set the mode by SDO, or use 0x1602/0x1A02. 0x1603/0x1A03 is

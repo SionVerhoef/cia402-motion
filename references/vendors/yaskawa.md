@@ -127,7 +127,9 @@ overwritten by the PDO** [p. 52].
 
 - **Four RxPDO (0x1600–0x1603) and four TxPDO (0x1A00–0x1A03) maps of up to 8 entries; at most
   two PDOs per sync manager** [pp. 69, 100–104]. Mapping and 0x1C12/0x1C13 can be written only
-  in Pre-Op [pp. 69, 100, 104].
+  in Pre-Op [pp. 69, 100, 104]. Order: 0x1C12/0x1C13:00 = 0, the mapping entries, the mapping
+  count, 0x1C12/0x1C13:01, then :00 = 1 [p. 70]; entries only after the mapping's :00 = 0
+  [p. 100].
 - **The default assignment is 0x1601/0x1A01: controlword + 0x607A, statusword + 0x6064**, the
   CSP pair [pp. 70, 104]. It carries no 0x6060/0x6061, so the mode goes by SDO or a remap.
   0x1600/0x1A00 hold a general set (targets, 0x6072, mode, touch probe), 0x1602/0x1A02 the CSV
