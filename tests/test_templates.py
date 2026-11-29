@@ -102,6 +102,8 @@ class SimDrive:
         # whose set-point buffer is still full.
         self.pp_busy_scans = pp_busy_scans
         self.pp_ack, self.pp_busy_left = False, 0
+        self.pp_step = 10           # PP: increments a scan towards the set-point
+        self.pp_moves = []          # PP: set-points taken and not yet reached, first under way
         self.setpoints = []         # (target, bit 5) of each PP set-point the drive took
         self.extra_sw = 0           # statusword bits the test sets: warning, bit 13
         self.error_code = 0         # 0x603F
@@ -130,6 +132,8 @@ class SimDrive:
             sw |= self.homing_phase
         if self.state == OE and self.display == 1 and self.pp_ack:
             sw |= 0x1000
+        if self.state == OE and self.display == 1 and not self.pp_moves:
+            sw |= 0x0400            # target reached
         return sw
 
     # events from outside the FB
@@ -318,7 +322,7 @@ class SimDrive:
         """The PP set-point handshake: a rising edge on bit 4 is a new set-point, taken
         only while bit 12 is 0, and bit 12 says it was taken until bit 4 is low again."""
         if self.state != OE or self.display != 1:
-            self.pp_ack = False
+            self.pp_ack, self.pp_moves = False, []
             return
         if cw & 0x10 and not self.prev_accepted & 0x10:
             if self.pp_ack:
@@ -327,6 +331,8 @@ class SimDrive:
             else:
                 self.pp_ack, self.pp_busy_left = True, self.pp_busy_scans
                 self.setpoints.append((target, bool(cw & 0x20)))
+                # Bit 5 replaces the move under way; without it the new one waits its turn.
+                self.pp_moves = [target] if cw & 0x20 else self.pp_moves + [target]
         elif self.pp_ack and not cw & 0x10:
             if self.pp_busy_left:
                 self.pp_busy_left -= 1
@@ -338,6 +344,12 @@ class SimDrive:
             # CSP with a following error: halfway to the target each cycle.
             diff = target - self.position
             self.position += diff if abs(diff) <= 2 else diff // 2
+        elif self.state == OE and self.display == 1 and self.pp_moves:
+            # PP: the drive's own profile, at a constant speed.
+            diff = self.pp_moves[0] - self.position
+            self.position += max(-self.pp_step, min(self.pp_step, diff))
+            if self.position == self.pp_moves[0]:
+                self.pp_moves.pop(0)
         elif self.jitter and not self.ramp_left and self.homing_left is None:
             self.position += self.jitter * self.jitter_sign
             self.jitter_sign = -self.jitter_sign
