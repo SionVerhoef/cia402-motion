@@ -2101,6 +2101,14 @@ class DriveStatus(TemplateCase):
         rig.valid()
         self.assertEqual(rig.out['nDriveErrorCode'], 0)
 
+    def test_torque_limits_start_at_rated_torque(self):
+        # Mapped and forgotten, a limit of 0 would be no torque on a hanging axis.
+        rig = self.running()
+        for name in ('nMaxTorque', 'nPositiveTorqueLimit', 'nNegativeTorqueLimit'):
+            with self.subTest(member=name):
+                self.assertEqual(Struct(PROGRAM, 'ST_Cia402Drive')[name], 1000)
+                self.assertEqual(rig.io[name], 1000)
+
     def test_torque_limits_are_the_callers(self):
         limits = {'nMaxTorque': 300, 'nPositiveTorqueLimit': 250, 'nNegativeTorqueLimit': 200}
         rig = self.make()
@@ -2817,6 +2825,10 @@ BROKEN_RULES = {
         'fbInputsInvalid(IN := NOT bInputsValid, PT := stConfig.tInputsInvalid);\n'
         'nDriveErrorCode := stDrive.nErrorCode;\n',
         DriveStatus, 'test_0x603f_is_passed_on'),
+    'a forgotten max torque left at 0': (
+        'nMaxTorque           : UINT := 1000;',
+        'nMaxTorque           : UINT;',
+        DriveStatus, 'test_torque_limits_start_at_rated_torque'),
     'bit 13 taken for a following error in every mode': (
         '                       AND ((stDrive.nModesDisplay = 1)\n'
         '                            OR (stDrive.nModesDisplay = 8));',

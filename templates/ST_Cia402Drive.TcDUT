@@ -14,10 +14,11 @@ STRUCT
     nTargetPosition   : DINT;   // 0x607A
     nTargetVelocity   : DINT;   // 0x60FF
     nTargetTorque     : INT;    // 0x6071
-    // Optional, yours, never written by the FB: 0 is no torque.
-    nMaxTorque           : UINT;   // 0x6072; 1000 = rated, on most drives
-    nPositiveTorqueLimit : UINT;   // 0x60E0
-    nNegativeTorqueLimit : UINT;   // 0x60E1
+    // Optional, yours, never written by the FB. 1000 = rated torque on
+    // most drives: set your own reduced value. 0 would be no torque.
+    nMaxTorque           : UINT := 1000;   // 0x6072
+    nPositiveTorqueLimit : UINT := 1000;   // 0x60E0
+    nNegativeTorqueLimit : UINT := 1000;   // 0x60E1
     // Caller to FB: controlword bits 4-6, 8, 9, sent only while bValid.
     nModeBits         : WORD;
 END_STRUCT

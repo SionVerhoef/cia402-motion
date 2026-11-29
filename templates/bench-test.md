@@ -37,7 +37,7 @@ on.
   do much: max torque 0x6072, max motor speed 0x6080, following-error window 0x6065, and
   software position limits 0x607D if the drive has them. Low values, well below the motor's
   rating. Torque limits can also come from the PLC, through `stDrive.nMaxTorque` or the
-  0x60E0/0x60E1 pair if mapped (`README.md`, Reduced torque limits); 0 there is no torque.
+  0x60E0/0x60E1 pair if mapped (`README.md`, Reduced torque limits); they start at 1000, rated torque, so set them low.
 - **Stop behaviour known**: read 0x605A, 0x605B, 0x605C and 0x605E, and look the drive up in
   `../references/vendors/` (by name, or by 0x1018 vendor ID).
 

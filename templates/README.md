@@ -97,9 +97,10 @@ during a mode switch the statusword still speaks the old mode.
 
 **Reduced torque limits.** `stDrive` carries 0x6072 (max torque) and 0x60E0/0x60E1 (positive
 and negative torque limit), on most drives in thousandths of rated torque
-(`../references/units.md`), for a first run at reduced limits set from the PLC. They are yours: the FB never writes them. Map the ones the drive has, and set
-them before `bEnable`: **0 is no torque**, and an axis with a load on it, a vertical one most of
-all, cannot hold it. Limits set in the drive's start-up list, as `bench-test.md` asks, need no
+(`../references/units.md`), for a first run at reduced limits set from the PLC. They are yours: the FB never writes them. Map the ones the drive has.
+**Each starts at 1000, rated torque: set your own reduced value before `bEnable`.** The start
+value is there so that a limit mapped and forgotten is not 0, which is no torque: an axis with
+a load on it, a vertical one most of all, could not hold it. Limits set in the drive's start-up list, as `bench-test.md` asks, need no
 mapping.
 
 **Halt.** `bHalt` TRUE sets controlword bit 8 while `bValid`, from its first scan: the drive
