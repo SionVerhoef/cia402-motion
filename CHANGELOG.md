@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+**References**
+
+- New `references/limits-polarity.md`: software position limits (0x607D), what drives do at a
+  limit switch or software limit, what sets statusword bit 11, torque limits (0x6072,
+  0x60E0/0x60E1), 0x607F vs 0x6080, 0x60C5/0x60C6, and polarity 0x607E with its effect on
+  limits, limit switches and homing. `units.md` now points to it for direction.
+- New `references/holding-brake.md`: who switches the holding brake (the drive, or the PLC
+  through 0x60FE bit 0), release and engage delays, how each transition and a fault affect a
+  hanging axis, and why a holding brake is not SBC. The STOBER and Beckhoff brake notes moved
+  there; the Lenze, Delta, Panasonic and Kollmorgen pages gained brake and 0x60FE facts.
+- New `references/ethercat-sync.md`: what a drive does with EtherCAT timing in CSP, CSV and
+  CST: the 0x1C32/0x1C33 sync types, SYNC0 and shift times, how many cycles actual lags target,
+  what eight vendors' drives do with a missing set-point, and how sync supervision, the SM
+  watchdog, 0x6007 and 0x605E stack up. Built on Beckhoff's public Infosys page and the vendor
+  manuals; ETG.6010 and ETG.1020 were not read.
+- `pdo-mapping.md`: the EtherCAT remap order was wrong (remap, then reassign). It now clears
+  the assignment first, remaps, then reassigns, in Pre-Op, with the SDO aborts a wrong order
+  gives and the vendor manuals that state it.
+- `objects.md`: 0x60E3, 0x60E4 and 0x60F2 (with its bit fields and each vendor's rotary
+  direction bits); the legacy 0x6093/0x6094/0x6097, replaced by 0x608F/0x6091/0x6092.
+- `modes.md`: Velocity mode (VL) gets its ramp bits 4-6 (run with 0x007F), its objects and the
+  vendor differences (KEB, Nidec, Lenze, Delta CMM-EC02).
+
+**Tool (`scripts/cia402.py`)**
+
+- `decode cw --mode vl` decodes the VL ramp bits and warns when one is clear in Enable
+  operation; `plan --mode vl` says to run with 0x007F.
+
 **Evals**
 
 - Trigger evals rerun on the v0.3.0 description: 54/54 should-trigger on Opus 5.5, 51/54 on

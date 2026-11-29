@@ -1,9 +1,9 @@
 # Holding brake
 
 A motor holding brake usually closes when its coil loses power (Lenze also drives the reverse
-kind, with the signal inverted). It holds a stopped axis while the power stage is off. It is made to hold, not to stop: Delta warns that
-an emergency stop during motion can damage the brake (`vendors/delta.md`). **It is not a safety
-brake** (last section).
+kind, with the signal inverted). It holds a stopped axis while the power stage is off. It is
+made to hold, not to stop: Delta warns that an emergency stop during motion can damage the
+brake (`vendors/delta.md`). **It is not a safety brake** (last section).
 
 The profile says little about it. Its state table has the brake, if there is one, applied in
 every state except Operation enabled, Quick stop active and Fault reaction active (SEW's manual

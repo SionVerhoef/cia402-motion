@@ -41,7 +41,7 @@ carries over between vendors.
 | 0x6068 | Position window time | UINT16 | | …for this long (ms) |
 | 0x607B | Position range limit | INT32 ×2 | | wrap-around range (modulo) |
 | 0x607D | Software position limit | INT32 ×2 | | :01 min, :02 max |
-| 0x607E | Polarity | UINT8 | | bit 7 reverses position, bit 6 velocity |
+| 0x607E | Polarity | UINT8 | | bit 7 reverses position, bit 6 velocity; bit 5 torque on some drives: `limits-polarity.md` |
 | 0x60B0 | Position offset | INT32 | PDO | added to the CSP set-point |
 | 0x60F2 | Positioning option code | UINT16 | | PP options, bit fields below |
 | 0x60F4 | Following error actual value | INT32 | PDO | |
@@ -136,7 +136,7 @@ Torque and current are in thousandths of the rated value (0x6076, 0x6075).
 | 0x60C1 | Interpolation data record | INT32 | PDO (:01) | IP set-point |
 | 0x60C2 | Interpolation time period | UINT8 + INT8 | | cycle = value × 10^index s |
 | 0x60FD | Digital inputs | UINT32 | PDO | bit 0 negative limit, 1 positive limit, 2 home switch |
-| 0x60FE | Digital outputs | UINT32 ×2 | PDO (:01) | :01 outputs (bit 0 brake), :02 mask |
+| 0x60FE | Digital outputs | UINT32 ×2 | PDO (:01) | :01 outputs (bit 0 brake, 1 = apply; not every drive has it: `holding-brake.md`), :02 mask |
 
 ## Units
 

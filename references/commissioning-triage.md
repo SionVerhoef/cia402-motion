@@ -44,7 +44,7 @@ Find the state from the statusword, then:
 2. **The mode was switched without waiting for 0x6061**: the drive was still in the old mode when
    the new set-points came.
 3. **Sync errors** (EtherCAT DC, CANopen SYNC): **ethercat-diagnostics**, or `canopen-transport.md`.
-4. A brake that does not release, motor phasing or commutation, current limits: the drive's own
+4. A brake that does not release (`holding-brake.md` first), motor phasing or commutation, current limits: the drive's own
    tool and manual.
 
 ## 3. The axis jumps

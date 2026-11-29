@@ -91,7 +91,7 @@ Bit 5 = 1 replaces the running move at once, bit 5 = 0 queues the new one after 
 Profile velocity 0x6081 and acceleration/deceleration 0x6083/0x6084 must be non-zero; generic
 masters often do not send them unless they are mapped or written at start-up, and some drives
 then refuse to move while others use a default that may be far too fast. Clamp with 0x607F max
-profile velocity.
+profile velocity (`limits-polarity.md`).
 
 ## Profile velocity and torque (PV, PT)
 
@@ -113,9 +113,12 @@ loops on it. Three rules matter more than any tuning.
   locked to. On EtherCAT that is distributed clocks with SYNC0; on CANopen, SYNC with synchronous
   PDOs (`canopen-transport.md`). The interpolation time period 0x60C2 (sub 1 value, sub 2 a
   power of ten in seconds, e.g. 2 and −3 for 2 ms) should equal the cycle. Sync errors
-  themselves are a network problem: hand them to **ethercat-diagnostics**.
+  themselves are a network problem: hand them to **ethercat-diagnostics**. What the drive does
+  with that timing (when it takes the target and samples the actual, why actual lags target by a
+  few cycles, what it does with a missing set-point, and how the watchdog, 0x6007 and 0x605E
+  stack up) is in `ethercat-sync.md`.
 - **Bit 12 = 0 in Operation enabled means the drive is not following the set-point.** Look for
-  why (a limit, a vendor condition) before blaming the trajectory.
+  why (a limit, a vendor condition: `limits-polarity.md`) before blaming the trajectory.
 
 Feed-forward goes in 0x60B1 (velocity offset) and 0x60B2 (torque offset); 0x60B0 offsets the
 position. In CSP, following error (bit 13) is raised when the deviation exceeds 0x6065 for
