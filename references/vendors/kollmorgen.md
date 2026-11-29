@@ -61,6 +61,11 @@ with setpoints only taken after a rising edge on controlword bit 3 [p. 39].
   Sub 1 bit 0 needs a rising edge to take control and is cleared by a fault; bit 1 applies (0)
   or releases (1). Sub 2 reports brake, STO and hardware-enable status. The drive takes the brake
   back if the bus is lost [pp. 126–127].
+- **0x60FE:01 bit 0 is "set brake"** in the profile layout, with DOUT1 and DOUT2 at bits 16 and
+  17 [p. 167, read 2026-11-29]. The object list also has the brake times MOTOR.TBRAKEAPP
+  (0x366E) and MOTOR.TBRAKERLS (0x366F), a brake-apply timeout for a vertical axis
+  (MOTOR.TBRAKETO, 0x51EF) and MOTOR.BRAKEIMM (0x5268, brake at once on a disable); this manual
+  gives only their names [pp. 81, 84–85, read 2026-11-29]. `../holding-brake.md`.
 
 ## Modes of operation
 

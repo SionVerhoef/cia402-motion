@@ -49,6 +49,14 @@ matches this page without checking.
   P1.120 = 2, which Delta recommends, STO sets only the warning bit (bit 7), and no reset is
   needed [p. 257].
 - **The controlword defaults to 0x0004 and 0x6060 to 0 (no mode)** [pp. 410, 414].
+- **Brake on a digital output (BRKR)**, with two delays: P1.042 (default 100 ms) from servo on
+  to the brake output, and P1.043 (default −100 ms) from servo off to it. After servo off the
+  brake closes when P1.043 runs out or the speed falls below the zero-speed level P1.038,
+  whichever comes first. A negative P1.043 counts as 0 at an alarm (except AL022) or an
+  emergency stop. The manual does not explain what a negative value does otherwise. It warns
+  that an emergency stop during motion can damage the brake [pp. 53–54, 244, read 2026-11-29].
+  0x60FE:01 bits 0–15 are reserved: there is no set-brake bit [p. 448, read 2026-11-29].
+  `../holding-brake.md`.
 
 ## Option codes and fault reaction
 

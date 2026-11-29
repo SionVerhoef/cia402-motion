@@ -133,11 +133,9 @@ An older set `ax8xxx_object` (singular) still turns up in searches; its pages re
 - **No 0x605B or 0x605D.** The axis module's object list goes from 0x605A to 0x605E
   [18797721227]. Controlword bit 8 is labelled halt, but no page says what it does in the cyclic
   modes [18797956107].
-- **A delay after Operation enabled.** On reaching Operation enabled the drive waits the drive-on
-  delay 0x3000:03 (default 100 ms, up to 5 s) for the brake to open, and ignores set-points until
-  it ends. Torque stays on for the drive-off delay 0x3000:04 (default 150 ms) after enable is
-  removed [18797735179, 18797736715, 9842278411]. Wait for statusword bit 12 before commanding
-  motion, not only for Operation enabled; that bit 12 is the better signal is our reading.
+- **Brake delays**: drive-on delay 0x3000:03 (default 100 ms, up to 5 s), set-points ignored
+  until it ends; drive-off delay 0x3000:04 (default 150 ms), torque kept after enable is removed
+  [18797735179, 18797736715, 9842278411]. Waiting on bit 12: `../holding-brake.md`.
   Whether 0x000F in Ready to switch on goes straight to Operation enabled is not stated.
 - **Statusword bits 10, 12 and 13.** The dictionary names bit 10 a status toggle, bit 12 "drive
   follows the command value" and bit 13 an input cycle counter, all tied to 0x60D9/0x60DA

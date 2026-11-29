@@ -52,6 +52,11 @@ inertia as mass [p. 14].
   servo off [p. 92].
 - **Halt in homing does not resume**: clearing bit 8 after a halt stops the homing for good
   [p. 88].
+- **0x60FE:01 bit 0 is "set brake"** (1 = brake on), enabled by 0x60FE:02 bit 0, and it needs
+  an output pin assigned to that signal (3410h–3412h). Panasonic says to send it only in an
+  RxPDO with the PDO watchdog on, because an SDO cannot detect a lost connection. Once the
+  connection is lost, the output goes to brake on [pp. 240–242, read 2026-11-29].
+  `../holding-brake.md`.
 - PANATERM test runs with 3799h bit 0 = 1 run while EtherCAT is up, but the drive is then not in
   Operation enabled and quick stop does not act [p. 19].
 

@@ -104,6 +104,13 @@ porting code to it.
 - **Shutdown waits for the brake.** With automatic brake control, the drive waits for the brake
   closing time (0x2820:002) before it removes torque [i750 p. 215; i700 p. 222]. The i750
   manual makes an exception for velocity mode (vl) [i750 p. 215].
+- **Automatic brake control** (0x2820:001 = 0): opening time 0x2820:003 and closing time
+  0x2820:002, 100 ms each by default. An optional torque feed-forward builds torque before the
+  brake opens: the torque saved at the last close (0x2820:009 = 0) or 0x2820:010; the actual
+  torque must reach 90 % within one second or the drive faults. **On an error or STO the brake
+  is applied at once, without the closing time**, and the drive goes to Switch on disabled.
+  Brake status is in 0x2820:015 [i750 pp. 153–155, read 2026-11-29]. What this means for a
+  hanging axis: `../holding-brake.md`.
 - **Controlword bit 14 releases the holding brake by hand**, even with the power stage off. The
   manual puts the responsibility on whoever drives that bit [i750 p. 213; i700 p. 218]. This is
   the brake control through the controlword that [i950-TC] says is not supported with a Beckhoff

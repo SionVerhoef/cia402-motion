@@ -33,10 +33,9 @@ axis has its own PDO channel [pp. 22, 108–109].
   as a cause of Switch on disabled [p. 81].
 - **Switch on disabled has a reason code**: E47 and E49 show why (no DC link, safety active,
   disable voltage, quick stop) [p. 81]. E48 shows the current device state [p. 80].
-- **Brake release depends on the mode**: in CSP, CSV, CST, PV and PT at the first active motion
-  command; in PP, IP and homing on the mode's own controlword bit [p. 83].
-- **For a gravity-loaded axis with a brake, STOBER says to shut down by quick stop (T11)**, not by
-  removing enable, so the load is held until the brake has closed [pp. 31, 79].
+- **Brake**: released at the first motion command (CSP, CSV, CST, PV, PT) or on the mode bit
+  (PP, IP, homing); stop a gravity-loaded axis by quick stop. `../holding-brake.md` [pp. 31,
+  79, 83].
 - The manual does not say whether 0x000F in Ready to switch on performs T3 and T4 in one step.
 
 ## Option codes
