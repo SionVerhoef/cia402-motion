@@ -270,6 +270,26 @@ class ModeSpecificBits(unittest.TestCase):
         r = cia402.decode_controlword(0x001F, cia402.resolve_mode('csp'))
         self.assertTrue(any('should be 0' in n for n in r['notes']))
 
+    def test_velocity_mode_ramp_bits(self):
+        vl = cia402.resolve_mode('vl')
+        r = cia402.decode_controlword(0x007F, vl)
+        self.assertEqual(self.meaning(r, 4), 'enable ramp (0 = ramp output held at 0)')
+        self.assertEqual(self.meaning(r, 5), 'unlock ramp (0 = ramp output frozen)')
+        self.assertEqual(self.meaning(r, 6), 'use reference (0 = ramp input 0: ramps down)')
+        self.assertEqual(self.meaning(r, 9), 'reserved in this mode')
+        self.assertFalse(any('should be 0' in n or 'ramp bits' in n for n in r['notes']))
+        # 0x000F enables the drive but leaves the ramp held on a drive that implements it.
+        notes = ' '.join(cia402.decode_controlword(0x000F, vl)['notes'])
+        self.assertIn('bits 4, 5 and 6 = 0', notes)
+        self.assertIn('0x007F', notes)
+        notes = ' '.join(cia402.decode_controlword(0x001F, vl)['notes'])
+        self.assertIn('bits 5 and 6 = 0', notes)
+        # Not enabling (Shutdown): nothing to say about the ramp.
+        notes = ' '.join(cia402.decode_controlword(0x0006, vl)['notes'])
+        self.assertNotIn('ramp bits', notes)
+        plan = cia402.plan('switch_on_disabled', mode=vl)
+        self.assertTrue(any('0x007F' in n for n in plan['notes']))
+
 
 class Controlword(unittest.TestCase):
 

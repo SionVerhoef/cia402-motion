@@ -85,6 +85,15 @@ the drive's deceleration rate 8 (Pr 02.028) [p. 63]. 0x605E is also the reaction
 - **0x6086 = −1 in CSP extrapolates** from the last two targets when a PDO is missing; 0, the
   default, holds the last target [p. 101]. With extrapolation off, a lost PDO in CSP holds the
   axis where it is, which can look like a stop [p. 53].
+- **vl ignores controlword bits 4–6**: the controlword description gives them to HM and PP only,
+  so 0x000F turns the motor in vl, and 0x007F does no harm [p. 56]. vl is supported from the
+  M200 up, not in regen [p. 84].
+- **vl ramps are 0x6048/0x6049 as delta speed (rpm) over delta time (s)**, defaults 1000 rpm in
+  2 s, synchronised with the drive's ramp parameters; 0x604A is the quick-stop ramp [pp. 87–89].
+  0x6046 clamps the set-point in both directions [p. 86]. **0x3008 makes vl take 0x60FF**
+  (rpm, 16-bit range) in place of 0x6042, read at T3; the guide words the direction of the
+  redirection both ways [p. 85].
+- **Statusword bit 10 is target reached in vl too** [p. 57].
 
 ## Cyclic data loss (0x3005)
 

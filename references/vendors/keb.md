@@ -143,7 +143,12 @@ yourself.
 
 0x6042 is in 1 rpm. KEB's vl21 adds 1/8192 rpm resolution [p. 143]. **Controlword bits 4–6
 and 8 (ramp enable/unlock/reference, halt) act only when co32 bit 8 is set**, for
-compatibility with software before 2.2 [p. 144]. 0x6044 is in 1 rpm [p. 493].
+compatibility with software before 2.2 [p. 144]. 0x6044 is in 1 rpm [p. 493]. Speed limits
+are KEB's vl04–vl07, minimum and maximum for each direction [p. 143]. **The ramps are KEB's
+co48–co51**, acceleration and deceleration for each direction in 0.01 s⁻², with jerk in
+co52–co59; 0x6083 maps co48 [pp. 145–146]. 0x6048/0x6049 do not appear in the pages read.
+**Statusword bit 10 is managed only in PP** (and HM, says the bit table), so it says nothing in
+VL [pp. 26, 139].
 
 ## Homing
 

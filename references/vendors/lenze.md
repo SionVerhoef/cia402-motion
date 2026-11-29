@@ -75,6 +75,10 @@ porting code to it.
   i950 [i700 pp. 217, 219; i750 p. 211; i950 p. 248]. There is no profile position, profile
   velocity, profile torque or interpolated position mode.
 - **The advanced application adds 6 (homing)** [i950-adv p. 57].
+- **vl has 0x6042–0x6044, 0x6046, 0x6048 and 0x6049** (delta speed in rpm over delta time in s)
+  and its own default PDO pair 0x1603/0x1A03 [i700 pp. 248–250]. The controlword table gives
+  bits 4–6 only as "depending on the operating mode", with no vl meaning [i700 p. 218; i750
+  p. 213]: test whether the drive needs them.
 - **Vendor modes: −12 pole position identification and −13 manual jog (open loop)** on the
   i750 and i950; 0x6061 can also show −10 (test mode) and −11 (identification) [i750 p. 211;
   i950-adv p. 57].

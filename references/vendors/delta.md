@@ -1,4 +1,4 @@
-# Delta ASDA-A3-EP (EtherCAT, CoE)
+# Delta ASDA-A3-EP servo and CMM-EC02 inverter card (EtherCAT, CoE)
 
 **Read 2026-11-08**: Delta Electronics, *Delta ASDA-A3-EP Servo Drive User Manual*,
 DELTA_IA-ASD_ASDA-A3-EP_UM_EN_20241018, V1.0, first edition (October 2024). Delta publishes
@@ -153,3 +153,24 @@ holds the stopped motor (dynamic brake or free run). The default is 0x0060 [p. 2
 - **With the index pulse as source, the edge bits are ignored.** It latches on the rising edge
   into 0x60BA [p. 396].
 - **Using DI1 or DI2 as a probe overwrites its function code with 0x0100** [p. 396].
+
+## CMM-EC02 card for the MS300 / MH300 inverters (velocity mode)
+
+**Read 2026-11-29**: Delta Electronics, *CMM-EC02 EtherCAT Communication Card Operation
+Manual*, DELTA_IA-MDS_VFD-M300 Series_CMM-EC02_OM_Eng_20211209, edition 01 (December 2021), for
+MS300 firmware V1.07 / MH300 V1.02 or later with card firmware V1.01 or later [p. 8]. Page
+numbers are PDF pages. Only velocity mode was read; nothing above about the ASDA-A3-EP applies
+to this card.
+
+- **Velocity mode is the only mode the manual describes**, yet its 0x6060 table lists 1, 2, 4,
+  6, 7, 8 and 10 with a factory setting of 8 [pp. 26, 63]. Write 0x6060 = 2; the default RxPDO
+  0x1600 carries 0x6060 for that, with the controlword, 0x6042, 0x6072 and 0x6080 [p. 22].
+- **Run with 0x007F.** Bits 4–6 are the profile's enable ramp, unlock ramp and reference ramp.
+  The manual's sequence is 0x0006, 0x000E, 0x000F, then 0x007F to turn; bits 6–4 = 101 hold the
+  present speed, and any other pattern decelerates to 0 rpm [pp. 26, 58].
+- **Ramps are times, not slopes**: 0x604F (acceleration from 0 to 0x6042), 0x6050
+  (deceleration to 0) and 0x6051 (quick stop), in ms (UINT32 on the object pages, INT16 in the
+  summary table). 0x6046–0x604C are not in the manual [pp. 27, 50, 61–62]. 0x6042–0x6044 are INT16 in rpm, and 0x6043 is not mappable
+  [p. 61].
+- **The manual contradicts itself on statusword bit 10 in this mode**: target reached in the
+  operating steps, unused in the bit table [pp. 27, 60].

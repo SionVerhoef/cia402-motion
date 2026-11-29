@@ -90,6 +90,7 @@ the drive's manual that it reads it: a field it ignores fails silently.
 | 0x60B1 | Velocity offset | INT32 | PDO | velocity feed-forward in CSP |
 | 0x6042 | vl target velocity | INT16 | PDO | VL set-point |
 | 0x6043 / 0x6044 | vl velocity demand / actual value | INT16 | PDO | |
+| 0x6046–0x604C | vl limits, ramps, quick stop, factors | | | `modes.md` |
 
 ## Torque and current
 
