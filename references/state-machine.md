@@ -43,7 +43,7 @@ Other statusword bits a diagnosis needs:
 - **Bit 9, remote.** 0 can mean a commissioning tool or keypad has control and the controlword
   is ignored. maxon EPOS4 uses the bit differently: see `vendors/maxon.md`.
 - **Bit 11, internal limit active.** A set-point or output is being clamped by a position,
-  velocity, current or torque limit.
+  velocity, current or torque limit. Which limits set it differs per drive: `limits-polarity.md`.
 - **Bits 10, 12 and 13** depend on the mode: `modes.md`. **Bits 8, 14 and 15** are
   manufacturer-specific.
 

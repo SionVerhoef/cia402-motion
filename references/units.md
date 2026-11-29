@@ -54,6 +54,4 @@ axis (0x607B), is vendor-specific.
 
 ## Direction
 
-0x607E polarity: bit 7 reverses position (set-point and actual), bit 6 reverses velocity. Set
-direction in one place only, drive or master. Reversing it in both cancels out, and the next
-person to change one makes the axis run away from where it should go.
+Polarity 0x607E, what it reverses and what it does to limits and homing: `limits-polarity.md`.
