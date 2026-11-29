@@ -53,7 +53,9 @@ documents disagree, this page says so.
 | 0x605D halt | 1 (slow-down ramp) | listed as 0, which is not an allowed value | only one choice |
 | 0x605E fault reaction | −1, 2 | **−1** | −1 = decelerate "with 2147483647 inc/s" (sic), in effect as hard as the drive can |
 
-[S p. 17; P p. 342]. **The braking delay at a fault is applied whatever 0x605E says** [S p. 13].
+[S p. 17; P p. 342]. **At a fault the drive decelerates as 0x605E says, whatever ramp SEW's own
+fault reaction is set to** (application or emergency stop) [S p. 13]. The manual calls this the
+"braking delay"; it means the deceleration, not holding-brake timing.
 Quick-stop deceleration is 0x6085 [S p. 19]. The 2018 parameter description lists only 0x605D
 of these [P p. 342].
 

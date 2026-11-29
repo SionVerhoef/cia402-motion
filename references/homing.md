@@ -91,7 +91,7 @@ gives the phase.
 Bit 13 in homing is **homing error**, not following error. Done means bits 12 and 10 are both
 set; bit 12 alone means the reference is found but the axis is still moving to the zero. Not
 every drive follows this table exactly. CODESYS's generic CiA 402 axis carries several
-compatibility switches for drives that set these bits in their own order (`vendors/README.md`).
+compatibility switches for drives that set these bits in their own order (`vendors/porting.md`).
 
 ## Sequence
 

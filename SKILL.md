@@ -100,8 +100,9 @@ Load a reference when the task reaches it, not all of them up front.
 | CSP/CSV/CST timing on EtherCAT: 0x1C32/0x1C33, SYNC0 and shift, actual lagging target, missed set-points, SM watchdog vs 0x6007 vs 0x605E | `references/ethercat-sync.md` |
 | CANopen: NMT, COB-IDs, SYNC, PDO setup, heartbeat | `references/canopen-transport.md` |
 | A specific vendor's drive, or one known only by its 0x1018 identity | `references/vendors/README.md`, then the vendor's page |
+| Moving an application from one vendor's drive to another, or comparing vendors | `references/vendors/porting.md`, then each vendor's page |
 | STO, SS1, SLS, FSoE, E-stop, any SIL/PL claim | `references/safety-boundary.md` |
-| PLC code that drives the state machine itself, where no TwinCAT NC or CODESYS SoftMotion axis will: profile modes, drive-based homing, a PLC without a motion runtime. Start from the template; don't write it fresh | `templates/README.md` ("When to use it" first), then `templates/FB_Cia402Axis.st` or the TwinCAT files |
+| PLC code that drives the state machine itself, where no TwinCAT NC or CODESYS SoftMotion axis will: profile modes, drive-based homing, a PLC without a motion runtime. Start from the template; don't write it fresh | `templates/README.md` ("When to use it" first), then `templates/FB_Cia402Axis.st` (the TwinCAT files hold the same code, for importing only; don't read them) |
 
 ## Hand-offs
 

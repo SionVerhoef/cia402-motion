@@ -2,7 +2,20 @@
 
 ## Unreleased
 
+**Skill**
+
+- Router: PLC-code questions read `templates/FB_Cia402Axis.st` only, not the TwinCAT files
+  (the same code). A new row sends porting between vendors to `vendors/porting.md`.
+
 **References**
+
+- `vendors/README.md` is now a short index (17331 → 5547 bytes): the vendor table, identifying a
+  drive from 0x1018, and how to use the pages. The porting tables and the CODESYS
+  compatibility switches moved unchanged to the new `vendors/porting.md`, read only when
+  porting between or comparing vendors. `check_vendor_index.py` reads the tables there.
+- `vendors/sew.md`: the fault "braking delay" of SEW's manual is the deceleration, and it
+  follows 0x605E rather than SEW's own fault reaction. It was misread as holding-brake timing
+  applied whatever 0x605E says; the porting table had the same misreading.
 
 - New `references/limits-polarity.md`: software position limits (0x607D), what drives do at a
   limit switch or software limit, what sets statusword bit 11, torque limits (0x6072,

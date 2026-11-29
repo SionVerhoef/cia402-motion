@@ -22,8 +22,8 @@ def check(folder, today):
     """(errors, warnings), each a list of (path, line, message)."""
     errors, warnings = [], []
     for name in sorted(os.listdir(folder)):
-        if not name.endswith('.md') or name == 'README.md':
-            continue  # the README is the index, not a vendor page
+        if not name.endswith('.md') or name in ('README.md', 'porting.md'):
+            continue  # the index and the porting tables, not vendor pages
         path = os.path.join(folder, name)
         with open(path, encoding='utf-8') as f:
             lines = f.readlines()

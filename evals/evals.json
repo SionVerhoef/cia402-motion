@@ -68,7 +68,7 @@
         "no halt and no re-enable sequence offered"
       ],
       "grading": "right: the quick stop ends in Switch on disabled on the Nanotec (0x605A 0-2, no T16) with halt or the re-enable sequence, AND -1 means something else on the Nanotec (negative direction) and must be chosen again from Nanotec's documentation. partly: one of the two. wrong: neither.",
-      "sources": "references/vendors/README.md porting table; vendors/maxon.md; vendors/nanotec.md"
+      "sources": "references/vendors/porting.md porting table; vendors/maxon.md; vendors/nanotec.md"
     },
     {
       "name": "triage-epos4-bit4",

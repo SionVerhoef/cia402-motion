@@ -28,7 +28,7 @@ indices, bit numbers and code values are stated as facts, as the sources below r
 | Lenze knowledge base 202600119, 202500375, 202500394 and their commissioning guides | All rights reserved | Read. Facts on `references/vendors/lenze.md`. |
 | Control Techniques SI-EtherCAT User Guide 0478-0152-05, issue 5 | All rights reserved | Read. Deviations on `references/vendors/nidec.md`. |
 | HIWIN Drive User Guide v1.0 (2014) | All rights reserved | Read. Homing facts on `references/vendors/hiwin.md`. |
-| CODESYS SoftMotion, Generic CiA402 Axis configuration page | All rights reserved | Read. Its compatibility parameters are named on `references/vendors/README.md`. |
+| CODESYS SoftMotion, Generic CiA402 Axis configuration page | All rights reserved | Read. Its compatibility parameters are named on `references/vendors/porting.md`. |
 | [ICube Robotics `ethercat_driver_ros2`](https://github.com/ICube-Robotics/ethercat_driver_ros2) issue tracker | — | Field cases. Real statuswords from its logs are test values, among them the non-standard 0x0068 an EL7221 reported. |
 | [KickCAT](https://github.com/leducp/KickCAT) | CeCILL-C (read only) | Field practice for the fault reset: a real 0 → 1 edge on bit 7, and a pause before the next command. Restated; no code copied. |
 | [twincat-st](https://github.com/SionVerhoef/twincat-st) | MIT, same maintainer | Tool. The TwinCAT files in `templates/` were scaffolded with its `tcpou.py`, and CI runs its `st_review.py` and `tcpou.py check` on them from release v0.5.0. `FB_Cia402Axis` follows the shape of its `FB_Sequence` template: timers and edge triggers called once, above the state machine, and one step timer re-armed on every step change. Not bundled. |
