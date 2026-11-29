@@ -144,6 +144,8 @@ set, no following error is raised and target reached ignores where the axis actu
   only turn one way, keep the direction in 0x60F2 and send absolute targets inside 0x607B; don't
   clear 0x60F2 to get relative moves back, which drops the drive's own guarantee for every move
   (recovery and maintenance moves included). This is our advice, not a Nidec statement.
+- **0x60F2 is read when PP is selected and at T3** (Ready to switch on → Switched on); a
+  change while enabled waits for the next one [p. 113].
 - 0x6086 = 3 gives jerk-limited moves with 0x60A4 [pp. 101, 112].
 
 ## PDO mapping

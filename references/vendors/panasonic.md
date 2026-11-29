@@ -136,6 +136,8 @@ inertia as mass [p. 14].
   changes nothing until then.
 - **0x607E accepts only 0 or 224** (all three polarities together) [p. 249].
 - **0x607B is fixed** at 80000000h / 7FFFFFFFh internally; writes have no effect [pp. 22, 252].
+- **0x60F2 has no rotary-direction bits**: bits 6–11 are reserved. Bits 0–1 (relative option)
+  and 4–5 (request-response option) work; bits 2–3 must stay 00 [pp. 118–120].
 - **The software limit 0x607D** works in pp/csp only after the position is known (absolute scale:
   PreOP; incremental: after homing, and lost again at Init → PreOP). Outside the range the axis
   can only move back inward. A position wrap with the limit active raises Err88.3 [pp. 102–103].

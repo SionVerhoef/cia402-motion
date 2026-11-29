@@ -25,8 +25,10 @@ Example: a 20-bit encoder (1,048,576 increments per turn), a 1:1 gear, and 10,00
 turn. Set 0x6092 = 10,000 : 1, and 10,000 units then make 1,048,576 increments: one turn.
 
 Where the factor group is missing, the drive works in increments, or in its own unit objects.
-Some drives use SI-unit objects (0x60A8 position, 0x60A9 velocity). Others put the gear in a
-manufacturer object, or allow it only at some cycle times. Festo CMMT, for one, has no 0x608F,
+Some drives use SI-unit objects (0x60A8 position, 0x60A9 velocity). Some keep a factor from
+older profile editions: Delta ASDA-A3-EP scales position with 0x6093 (`objects.md`,
+`vendors/delta.md`). Others put the gear in a manufacturer object, or allow it only at some
+cycle times. Festo CMMT, for one, has no 0x608F,
 0x6091 or 0x6092 and sets units only through 0x60A8–0x60AB, in powers of ten
 (`vendors/festo.md`). The vendor pages have the cases read for this skill. Ask **ethercat-esi** which of these objects a particular drive has.
 
