@@ -75,6 +75,10 @@ porting code to it.
   i950 [i700 pp. 217, 219; i750 p. 211; i950 p. 248]. There is no profile position, profile
   velocity, profile torque or interpolated position mode.
 - **The advanced application adds 6 (homing)** [i950-adv p. 57].
+- **vl has 0x6042–0x6044, 0x6046, 0x6048 and 0x6049** (delta speed in rpm over delta time in s)
+  and its own default PDO pair 0x1603/0x1A03 [i700 pp. 248–250]. The controlword table gives
+  bits 4–6 only as "depending on the operating mode", with no vl meaning [i700 p. 218; i750
+  p. 213]: test whether the drive needs them.
 - **Vendor modes: −12 pole position identification and −13 manual jog (open loop)** on the
   i750 and i950; 0x6061 can also show −10 (test mode) and −11 (identification) [i750 p. 211;
   i950-adv p. 57].
@@ -104,6 +108,13 @@ porting code to it.
 - **Shutdown waits for the brake.** With automatic brake control, the drive waits for the brake
   closing time (0x2820:002) before it removes torque [i750 p. 215; i700 p. 222]. The i750
   manual makes an exception for velocity mode (vl) [i750 p. 215].
+- **Automatic brake control** (0x2820:001 = 0): opening time 0x2820:003 and closing time
+  0x2820:002, 100 ms each by default. An optional torque feed-forward builds torque before the
+  brake opens: the torque saved at the last close (0x2820:009 = 0) or 0x2820:010; the actual
+  torque must reach 90 % within one second or the drive faults. **On an error or STO the brake
+  is applied at once, without the closing time**, and the drive goes to Switch on disabled.
+  Brake status is in 0x2820:015 [i750 pp. 153–155, read 2026-11-29]. What this means for a
+  hanging axis: `../holding-brake.md`.
 - **Controlword bit 14 releases the holding brake by hand**, even with the power stage off. The
   manual puts the responsibility on whoever drives that bit [i750 p. 213; i700 p. 218]. This is
   the brake control through the controlword that [i950-TC] says is not supported with a Beckhoff

@@ -8,7 +8,7 @@ profile pages, and what it adds or leaves out.
 | Page | Products | Vendor ID (0x1018:01) |
 |---|---|---|
 | `beckhoff.md` | EL7201/7211/7221 servo terminals (MDP742 vs DS402); AX8000; EL7037/EL7047 steppers (not CiA 402); AX1000, AF1000 (no object documentation) | 0x2 = 0x00000002 |
-| `delta.md` | ASDA-A3-EP (400 V, EtherCAT); the 230 V ASDA-A3-E was not read | not stated |
+| `delta.md` | ASDA-A3-EP (400 V, EtherCAT); the 230 V ASDA-A3-E was not read. CMM-EC02 EtherCAT card for the MS300/MH300 inverters (velocity mode only) | not stated |
 | `elmo.md` | Gold Line drives (2012 administration manual; Elmo's CiA 402 manual not read) | not stated |
 | `festo.md` | CMMT-AS (S1, S3), CMMT-ST, firmware V37.1 | not stated |
 | `hiwin.md` | D-series EtherCAT drives (2014 guide) | 0xAAAA = 0x0000AAAA |

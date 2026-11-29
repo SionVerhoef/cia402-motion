@@ -92,9 +92,12 @@ Load a reference when the task reaches it, not all of them up front.
 | Homing methods, homing status bits, negative method numbers | `references/homing.md` |
 | What an object is, its type, PDO or SDO | `references/objects.md` |
 | What to map per mode, checking a mapping, fixed PDOs, multi-axis | `references/pdo-mapping.md` |
-| User units, gear and feed, 32-bit travel budget, polarity | `references/units.md` |
+| User units, gear and feed, 32-bit travel budget | `references/units.md` |
+| Software limits, limit switches, bit 11, torque/speed/acceleration limits, polarity 0x607E | `references/limits-polarity.md` |
+| Holding brake: drive or PLC (0x60FE), release/engage delays, vertical axes, brake vs SBC | `references/holding-brake.md` |
 | Touch probe / position latch | `references/touch-probe.md` |
 | 0x603F, EMCY, warning bit, following error | `references/errors.md` |
+| CSP/CSV/CST timing on EtherCAT: 0x1C32/0x1C33, SYNC0 and shift, actual lagging target, missed set-points, SM watchdog vs 0x6007 vs 0x605E | `references/ethercat-sync.md` |
 | CANopen: NMT, COB-IDs, SYNC, PDO setup, heartbeat | `references/canopen-transport.md` |
 | A specific vendor's drive, or one known only by its 0x1018 identity | `references/vendors/README.md`, then the vendor's page |
 | STO, SS1, SLS, FSoE, E-stop, any SIL/PL claim | `references/safety-boundary.md` |

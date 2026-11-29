@@ -205,14 +205,19 @@ CYCLIC = ('csp', 'csv', 'cst', 'cstca')
 MODE_CODE = {key: code for code, (key, _) in MODES.items()}
 
 # What the mode-specific bits mean in each mode. A bit a mode does not list is unused
-# there (statusword) or reserved and to be written 0 (controlword). VL is left out:
-# this tool does not decode its ramp-function bits. CSTCA is left out: no source we
-# read gives its bits.
+# there (statusword) or reserved and to be written 0 (controlword). CSTCA is left out:
+# no source we read gives its bits.
 MODE_BITS = {
     'pp': {
         'sw': {10: 'target reached', 12: 'set-point acknowledge', 13: 'following error'},
         'cw': {4: 'new set-point (rising edge)', 5: 'change set immediately',
                6: 'relative target (0 = absolute)', 9: 'change on set-point'},
+    },
+    'vl': {
+        'sw': {10: 'target reached on some drives (Nidec), unused on others (KEB)'},
+        'cw': {4: 'enable ramp (0 = ramp output held at 0)',
+               5: 'unlock ramp (0 = ramp output frozen)',
+               6: 'use reference (0 = ramp input 0: ramps down)'},
     },
     'pv': {'sw': {10: 'target reached', 12: 'speed is zero', 13: 'max slippage error'},
            'cw': {}},
@@ -262,6 +267,9 @@ AFTER_ENABLE = {
           'done when statusword bits 12 and 10 are both 1, failed when bit 13 is 1.',
     'csp': 'Start the trajectory from the actual position: the master sends a new target '
            'every cycle.',
+    'vl': 'Run with 0x007F: bits 4-6 enable, unlock and feed the ramp generator. With '
+          '0x000F a drive that implements them holds the motor at 0 without a fault; one '
+          'that ignores them runs either way.',
 }
 GENERIC_SETPOINT = ('Before enabling, the set-point of the mode in 0x6061 must not cause '
                     'motion (in CSP: target 0x607A = actual 0x6064). Pass --mode for the '
@@ -549,6 +557,12 @@ def decode_controlword(cw, mode=None):
         if mode[0] == 'pp' and 4 in is_set:
             notes.append('New set-point is taken on the rising edge of bit 4: wait for '
                          'statusword bit 12, then clear bit 4.')
+    if mode and mode[0] == 'vl' and command == 'Enable operation':
+        clear = [b for b in (4, 5, 6) if b not in is_set]
+        if clear:
+            notes.append(f'In Velocity mode {_bits(clear)} = 0: a drive that implements the '
+                         f'ramp bits holds the ramp (output 0, frozen, or input 0) and does '
+                         f'not follow 0x6042. 0x007F runs whether or not it does.')
     return {
         'object': '0x6040', 'value': cw, 'hex': f'0x{cw:04X}', 'mode': _mode_out(mode),
         'command': command, 'transitions': transitions, 'bits': bits, 'notes': notes,

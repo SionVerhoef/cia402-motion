@@ -1,4 +1,4 @@
-# Delta ASDA-A3-EP (EtherCAT, CoE)
+# Delta ASDA-A3-EP servo and CMM-EC02 inverter card (EtherCAT, CoE)
 
 **Read 2026-11-08**: Delta Electronics, *Delta ASDA-A3-EP Servo Drive User Manual*,
 DELTA_IA-ASD_ASDA-A3-EP_UM_EN_20241018, V1.0, first edition (October 2024). Delta publishes
@@ -49,6 +49,14 @@ matches this page without checking.
   P1.120 = 2, which Delta recommends, STO sets only the warning bit (bit 7), and no reset is
   needed [p. 257].
 - **The controlword defaults to 0x0004 and 0x6060 to 0 (no mode)** [pp. 410, 414].
+- **Brake on a digital output (BRKR)**, with two delays: P1.042 (default 100 ms) from servo on
+  to the brake output, and P1.043 (default −100 ms) from servo off to it. After servo off the
+  brake closes when P1.043 runs out or the speed falls below the zero-speed level P1.038,
+  whichever comes first. A negative P1.043 counts as 0 at an alarm (except AL022) or an
+  emergency stop. The manual does not explain what a negative value does otherwise. It warns
+  that an emergency stop during motion can damage the brake [pp. 53–54, 244, read 2026-11-29].
+  0x60FE:01 bits 0–15 are reserved: there is no set-brake bit [p. 448, read 2026-11-29].
+  `../holding-brake.md`.
 
 ## Option codes and fault reaction
 
@@ -120,6 +128,9 @@ holds the stopped motor (dynamic brake or free run). The default is 0x0060 [p. 2
 - **Four RxPDOs (0x1600–0x1603) and four TxPDOs (0x1A00–0x1A03), up to 8 entries each**
   [pp. 376, 406–407]. **Only one of each can be assigned**: 0x1C12/0x1C13 sub-index 0 is 0 or
   1 [p. 408].
+- **Remap order**: 0x1C12/0x1C13:00 = 0, the mapping object's :00 = 0, its entries, its :00 = the
+  count, 0x1C12/0x1C13:01 = the mapping object, then :00 = 1 [p. 378]. The manual's example
+  clears 0x1600:00 while it edits 0x1601; clear the object you edit.
 - **The default is 0x1601/0x1A01**: controlword, 0x607A, 0x60FF, 0x6071 and 0x60B8 out;
   statusword, 0x6064, 0x606C, 0x6077, touch probe status and 0x60BA, and 0x60FD back. **0x6060
   and 0x6061 are not mapped**: set the mode by SDO, or use 0x1602/0x1A02. 0x1603/0x1A03 is
@@ -142,3 +153,24 @@ holds the stopped motor (dynamic brake or free run). The default is 0x0060 [p. 2
 - **With the index pulse as source, the edge bits are ignored.** It latches on the rising edge
   into 0x60BA [p. 396].
 - **Using DI1 or DI2 as a probe overwrites its function code with 0x0100** [p. 396].
+
+## CMM-EC02 card for the MS300 / MH300 inverters (velocity mode)
+
+**Read 2026-11-29**: Delta Electronics, *CMM-EC02 EtherCAT Communication Card Operation
+Manual*, DELTA_IA-MDS_VFD-M300 Series_CMM-EC02_OM_Eng_20211209, edition 01 (December 2021), for
+MS300 firmware V1.07 / MH300 V1.02 or later with card firmware V1.01 or later [p. 8]. Page
+numbers are PDF pages. Only velocity mode was read; nothing above about the ASDA-A3-EP applies
+to this card.
+
+- **Velocity mode is the only mode the manual describes**, yet its 0x6060 table lists 1, 2, 4,
+  6, 7, 8 and 10 with a factory setting of 8 [pp. 26, 63]. Write 0x6060 = 2; the default RxPDO
+  0x1600 carries 0x6060 for that, with the controlword, 0x6042, 0x6072 and 0x6080 [p. 22].
+- **Run with 0x007F.** Bits 4–6 are the profile's enable ramp, unlock ramp and reference ramp.
+  The manual's sequence is 0x0006, 0x000E, 0x000F, then 0x007F to turn; bits 6–4 = 101 hold the
+  present speed, and any other pattern decelerates to 0 rpm [pp. 26, 58].
+- **Ramps are times, not slopes**: 0x604F (acceleration from 0 to 0x6042), 0x6050
+  (deceleration to 0) and 0x6051 (quick stop), in ms (UINT32 on the object pages, INT16 in the
+  summary table). 0x6046–0x604C are not in the manual [pp. 27, 50, 61–62]. 0x6042–0x6044 are INT16 in rpm, and 0x6043 is not mappable
+  [p. 61].
+- **The manual contradicts itself on statusword bit 10 in this mode**: target reached in the
+  operating steps, unused in the bit table [pp. 27, 60].

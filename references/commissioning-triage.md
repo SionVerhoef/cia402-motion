@@ -44,7 +44,7 @@ Find the state from the statusword, then:
 2. **The mode was switched without waiting for 0x6061**: the drive was still in the old mode when
    the new set-points came.
 3. **Sync errors** (EtherCAT DC, CANopen SYNC): **ethercat-diagnostics**, or `canopen-transport.md`.
-4. A brake that does not release, motor phasing or commutation, current limits: the drive's own
+4. A brake that does not release (`holding-brake.md` first), motor phasing or commutation, current limits: the drive's own
    tool and manual.
 
 ## 3. The axis jumps
@@ -58,7 +58,7 @@ Find the state from the statusword, then:
 
 | Mode | Check |
 |---|---|
-| any | 0x6061 is the mode you think. Halt (bit 8) is not set. Quick stop (bit 2) is 1. Internal limit (bit 11): software limits 0x607D, limit switches 0x60FD, a torque limit 0x6072 or 0x60E0/0x60E1 of 0 |
+| any | 0x6061 is the mode you think. Halt (bit 8) is not set. Quick stop (bit 2) is 1. Internal limit (bit 11): software limits 0x607D, limit switches 0x60FD, a torque limit 0x6072 or 0x60E0/0x60E1 of 0 (`limits-polarity.md`) |
 | PP | A rising edge on bit 4 per move, with the bit-12 handshake. 0x6081 and 0x6083/0x6084 non-zero (`modes.md`) |
 | PV | 0x60FF and the ramps non-zero |
 | CSP/CSV/CST | Set-points are really changing every cycle. Bit 12 = 1 (the drive follows the command value) |
@@ -67,7 +67,8 @@ Find the state from the statusword, then:
 ## 5. It moves wrong
 
 - **Wrong distance or speed**: master and drive disagree on user units: `units.md`.
-- **Wrong direction**: polarity 0x607E set in the drive *and* the master, or in neither.
+- **Wrong direction**: polarity 0x607E set in the drive *and* the master, or in neither
+  (`limits-polarity.md`).
 - **Homes to the wrong place**: method, switch polarity, a vendor method number carried over from
   another drive (`homing.md`), how 0x607C is applied.
 

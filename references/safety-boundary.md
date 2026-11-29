@@ -41,6 +41,8 @@ worse than no code, because it makes people believe the hazard is handled.
 - **Write the functional side**: a controlled stop that the standard PLC performs *before* the
   safety function acts, or reacting to the safety system's status. Label it in the code itself
   as not a safety function.
+- **Explain the holding brake** and write the functional brake handling: `holding-brake.md`. A
+  holding brake switched by the drive or the PLC is not safe brake control (SBC).
 - **Name the route**: the drive's STO inputs, wired through a safety relay or safety controller
   chosen and validated from the risk assessment.
 

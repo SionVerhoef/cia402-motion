@@ -82,16 +82,36 @@ OP, try its default mapping before anything else.
 
 **EtherCAT (CoE).** The RxPDO assignment 0x1C12 lists the RxPDOs in use, and the TxPDO
 assignment 0x1C13 the TxPDOs. Each PDO object (0x1600–0x17FF receive, 0x1A00–0x1BFF transmit)
-lists its entries as 32-bit values: index << 16 | subindex << 8 | bit length. Change them in
-Pre-Op only, in this order: write subindex 0 = 0, write the entries, write subindex 0 = their
-count. Then do the same for the assignment. Most masters do this from the ESI and their
-start-up list. A drive with **fixed** PDOs refuses the writes. There you choose among its
-predefined PDOs by changing the assignment, and some drives offer one editable PDO beside the
-fixed ones. The vendor pages say which: `vendors/omron.md`, `vendors/beckhoff.md`.
+lists its entries as 32-bit values: index << 16 | subindex << 8 | bit length. To remap, with the
+slave in Pre-Op:
+
+1. Write 0x1C12:00 = 0 and 0x1C13:00 = 0. Nothing is assigned now.
+2. Write :00 = 0 in each mapping object you change (0x1600:00, 0x1A00:00, …).
+3. Write its entries :01, :02, ….
+4. Write its :00 = the number of entries.
+5. Write the assignment entries: 0x1C12:01… and 0x1C13:01… = the mapping objects to use.
+6. Write 0x1C12:00 and 0x1C13:00 = the number of assigned PDOs.
+7. Request Safe-Op. The drive checks the new mapping on that transition, and an invalid one
+   stops it there with an AL status code.
+
+The order exists because drives refuse to change a PDO that is still assigned, entries while
+:00 is not 0, or either one outside Pre-Op. The symptom is an SDO abort on the write. Panasonic
+answers 0x06010003 (subindex cannot be written, :00 must be 0 first); 0x08000022 is the general
+code for a write the present device state forbids, and 0x06040041 / 0x06040042 mean the object
+cannot be mapped or the PDO would be too long. As read 2026-11-29, Delta ASDA-A3-EP, Kollmorgen
+AKD, Leadshine EL8-EC and Yaskawa SGDV-OCA01A give this order in their manuals, and Panasonic
+MINAS A6BN states the rule behind it. Mitsubishi MR-J4-TM, Omron 1S, Festo CMMT and the Beckhoff
+AX8000 also take the mapping in Pre-Op only. The vendor pages have the details.
+
+Most masters run this sequence from the ESI and their start-up list. A drive with **fixed**
+PDOs refuses the mapping writes. There you choose among its predefined PDOs by changing the
+assignment (steps 1, 5 and 6), and some drives offer one editable PDO beside the fixed ones. The
+vendor pages say which: `vendors/omron.md`, `vendors/beckhoff.md`, `vendors/kollmorgen.md`.
 
 **CANopen.** RPDO mapping 0x1600–0x17FF, TPDO mapping 0x1A00–0x1BFF, each with a communication
-object (0x1400+ and 0x1800+) holding the COB-ID and transmission type. The PDO must be marked
-invalid while it is remapped: `canopen-transport.md`.
+object (0x1400+ and 0x1800+) holding the COB-ID and transmission type. There is no assignment
+object: setting bit 31 of the COB-ID marks the PDO invalid, which takes the place of step 1
+above. The steps are in `canopen-transport.md`.
 
 ## Multi-axis devices
 

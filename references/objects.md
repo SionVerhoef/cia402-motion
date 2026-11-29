@@ -34,15 +34,46 @@ carries over between vendors.
 | 0x6062 | Position demand value | INT32 | PDO | the drive's own set-point after its profile |
 | 0x6063 | Position actual internal value | INT32 | PDO | in encoder increments |
 | 0x6064 | Position actual value | INT32 | PDO | in user units: `units.md` |
+| 0x60E4 | Additional position actual value | INT32 array | PDO | :01… a second encoder (load side) in user units, scaled by 0x60E8/0x60ED (gear) and 0x60E9/0x60EE (feed) the way 0x6091/0x6092 scale 0x6064 |
 | 0x6065 | Following error window | UINT32 | | following error when exceeded… |
 | 0x6066 | Following error time out | UINT16 | | …for longer than this (ms) |
 | 0x6067 | Position window | UINT32 | | target reached when inside… |
 | 0x6068 | Position window time | UINT16 | | …for this long (ms) |
 | 0x607B | Position range limit | INT32 ×2 | | wrap-around range (modulo) |
 | 0x607D | Software position limit | INT32 ×2 | | :01 min, :02 max |
-| 0x607E | Polarity | UINT8 | | bit 7 reverses position, bit 6 velocity |
+| 0x607E | Polarity | UINT8 | | bit 7 reverses position, bit 6 velocity; bit 5 torque on some drives: `limits-polarity.md` |
 | 0x60B0 | Position offset | INT32 | PDO | added to the CSP set-point |
+| 0x60F2 | Positioning option code | UINT16 | | PP options, bit fields below |
 | 0x60F4 | Following error actual value | INT32 | PDO | |
+
+0x60F2 bit fields, all for PP:
+
+| Bits | Field | Values |
+|---|---|---|
+| 0–1 | relative option: what a relative target (CW bit 6) is added to | 00 the previous target, 01 the position demand value 0x6062, 10 the actual position 0x6064 |
+| 2–3 | change-immediately option: how a set-point taken with CW bit 5 = 1 replaces the running move | 00 at once, 01 blended into the running move without stopping at its target |
+| 4–5 | request-response option: who clears the new-set-point bit | 00 the master (the handshake in `modes.md`), 01 the drive at target reached, 10 the drive when it accepts the set-point |
+| 6–7 | rotary-axis direction, with a modulo range in 0x607B | 00 normal, 01 negative only, 10 positive only, 11 shortest way |
+| 12–15 | manufacturer-specific | |
+
+Few drives implement every field. As read 2026-11-08 (Nanotec 2026-10-26; Nidec's T3 rule and
+Panasonic's reserved bits 2026-11-29), on a rotary axis:
+
+- **Festo CMMT** turns modulo on as soon as either limit in 0x607B is not 0, and takes bits 6–7
+  in PP (`vendors/festo.md`).
+- **Nidec SI-EtherCAT** uses only bits 6–7, ignores them while 0x607B:02 is 0, refuses relative
+  moves while a direction is set, and reads 0x60F2 only when PP is selected or at T3. A table
+  that must turn one way keeps the direction and sends absolute targets (`vendors/nidec.md`).
+- **Mitsubishi MR-J4-TM** chooses the direction with bits 6–7 in its degree unit, where
+  relative moves are disabled (`vendors/mitsubishi.md`).
+- **SEW MOVI-C** takes 0, 64, 128 and 192, but labels its table with other bit numbers
+  (`vendors/sew.md`).
+- **KEB F6/S6** takes the direction from its own ps33, not from 0x60F2; **Panasonic MINAS A6BN**
+  has bits 6–7 reserved and 0x607B fixed (`vendors/keb.md`, `vendors/panasonic.md`).
+
+Other fields seen: STOBER chooses the relative reference with 0x60F2 and Nanotec lets the drive
+clear bit 4 (`vendors/stober.md`, `vendors/nanotec.md`). Before relying on any field, check in
+the drive's manual that it reads it: a field it ignores fails silently.
 
 ## Velocity
 
@@ -59,6 +90,7 @@ carries over between vendors.
 | 0x60B1 | Velocity offset | INT32 | PDO | velocity feed-forward in CSP |
 | 0x6042 | vl target velocity | INT16 | PDO | VL set-point |
 | 0x6043 / 0x6044 | vl velocity demand / actual value | INT16 | PDO | |
+| 0x6046–0x604C | vl limits, ramps, quick stop, factors | | | `modes.md` |
 
 ## Torque and current
 
@@ -93,6 +125,7 @@ Torque and current are in thousandths of the rated value (0x6076, 0x6075).
 | Index | Name | Type | | Page |
 |---|---|---|---|---|
 | 0x6098 | Homing method | INT8 | | `homing.md` |
+| 0x60E3 | Supported homing methods | INT8 array | | :01… one method per subindex: read it before writing 0x6098 |
 | 0x6099 | Homing speeds | UINT32 ×2 | | |
 | 0x609A | Homing acceleration | UINT32 | | |
 | 0x607C | Home offset | INT32 | | |
@@ -103,7 +136,7 @@ Torque and current are in thousandths of the rated value (0x6076, 0x6075).
 | 0x60C1 | Interpolation data record | INT32 | PDO (:01) | IP set-point |
 | 0x60C2 | Interpolation time period | UINT8 + INT8 | | cycle = value × 10^index s |
 | 0x60FD | Digital inputs | UINT32 | PDO | bit 0 negative limit, 1 positive limit, 2 home switch |
-| 0x60FE | Digital outputs | UINT32 ×2 | PDO (:01) | :01 outputs (bit 0 brake), :02 mask |
+| 0x60FE | Digital outputs | UINT32 ×2 | PDO (:01) | :01 outputs (bit 0 brake, 1 = apply; not every drive has it: `holding-brake.md`), :02 mask |
 
 ## Units
 
@@ -114,6 +147,16 @@ Torque and current are in thousandths of the rated value (0x6076, 0x6075).
 | 0x6092 | Feed constant | UINT32 ×2 | |
 | 0x6096 | Velocity factor | UINT32 ×2 | |
 | 0x60A8 / 0x60A9 | SI unit position / velocity | UINT32 | |
+| 0x6093 | Position factor (legacy) | UINT32 ×2 | |
+| 0x6094 | Velocity encoder factor (legacy) | UINT32 ×2 | |
+| 0x6097 | Acceleration factor (legacy) | UINT32 ×2 | |
+
+0x6093, 0x6094 and 0x6097 come from older editions of the profile: one numerator/divisor pair
+each that converts position, velocity and acceleration from user units to increments. Current
+editions build the conversion from 0x608F, 0x6091 and 0x6092, with 0x6096 for velocity, and
+drop the three. A drive may still carry one. Delta ASDA-A3-EP has no 0x608F, 0x6091 or 0x6092
+and uses 0x6093 as its electronic gear (`vendors/delta.md`). Set whichever group the drive
+has, never both, and read the ESI for which one that is.
 
 ## More than one axis in one device
 

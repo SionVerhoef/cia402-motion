@@ -61,6 +61,11 @@ with setpoints only taken after a rising edge on controlword bit 3 [p. 39].
   Sub 1 bit 0 needs a rising edge to take control and is cleared by a fault; bit 1 applies (0)
   or releases (1). Sub 2 reports brake, STO and hardware-enable status. The drive takes the brake
   back if the bus is lost [pp. 126–127].
+- **0x60FE:01 bit 0 is "set brake"** in the profile layout, with DOUT1 and DOUT2 at bits 16 and
+  17 [p. 167, read 2026-11-29]. The object list also has the brake times MOTOR.TBRAKEAPP
+  (0x366E) and MOTOR.TBRAKERLS (0x366F), a brake-apply timeout for a vertical axis
+  (MOTOR.TBRAKETO, 0x51EF) and MOTOR.BRAKEIMM (0x5268, brake at once on a disable); this manual
+  gives only their names [pp. 81, 84–85, read 2026-11-29]. `../holding-brake.md`.
 
 ## Modes of operation
 
@@ -136,7 +141,8 @@ Rev D (2011) lists only pv (3), ip (7) and homing (6) [D p. 36].
   `AKD_TwinCAT.XML` is shipped for TwinCAT 2 [p. 42]. An old project or ESI may show 0x6062.
 - **Free mapping: up to four RxPDOs 0x1600–0x1603 and four TxPDOs 0x1A00–0x1A03, 8 bytes each**;
   the manual gives the totals as 20 bytes Rx and 32 bytes Tx [p. 44]. The AKD's CoE is its
-  CANopen implementation underneath.
+  CANopen implementation underneath. Order: 0x1C12/0x1C13:00 = 0, build the PDOs (an unused one
+  gets :00 = 0), 0x1C12/0x1C13:01…04, then :00 = the number of PDOs [p. 44].
 - **A PDO of odd length is refused.** Pad Rx with the dummy 0x0002:0 (8 bit) and Tx with one
   sub-index of 0x2002:1–4. This is what makes the 8-bit 0x6060/0x6061 mappable [p. 44].
 - **Objects marked with an asterisk only act in Operation enabled**: 0x6071, 0x6072, 0x60B1,

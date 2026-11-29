@@ -59,6 +59,7 @@ Operation enabled.
 | Mode | CW 4 | CW 5 | CW 6 | CW 9 | SW 10 | SW 12 | SW 13 |
 |---|---|---|---|---|---|---|---|
 | PP | new set-point (edge) | change set immediately | relative (0 = absolute) | change on set-point | target reached | set-point acknowledge | following error |
+| VL | enable ramp | unlock ramp | use reference | — | differs by drive (below) | — | — |
 | PV | — | — | — | — | target reached | speed is zero | max slippage error |
 | PT | — | — | — | — | target reached | — | — |
 | HM | homing start (edge; 1 → 0 interrupts) | — | — | — | target reached | homing attained | homing error |
@@ -70,7 +71,7 @@ Operation enabled.
 modes. Whether it also works in homing differs: LinMot's does not (`vendors/linmot.md`). In the
 cyclic modes the master stops the axis through its set-points. CSTCA's
 bits are not in the table: no source read for this skill gives them. With `--mode`,
-`cia402.py decode sw|cw` applies this table.
+`cia402.py decode sw|cw` applies this table, VL included.
 
 In homing, bits 13, 12 and 10 together give the phase: `homing.md`.
 
@@ -90,7 +91,7 @@ Bit 5 = 1 replaces the running move at once, bit 5 = 0 queues the new one after 
 Profile velocity 0x6081 and acceleration/deceleration 0x6083/0x6084 must be non-zero; generic
 masters often do not send them unless they are mapped or written at start-up, and some drives
 then refuse to move while others use a default that may be far too fast. Clamp with 0x607F max
-profile velocity.
+profile velocity (`limits-polarity.md`).
 
 ## Profile velocity and torque (PV, PT)
 
@@ -112,17 +113,64 @@ loops on it. Three rules matter more than any tuning.
   locked to. On EtherCAT that is distributed clocks with SYNC0; on CANopen, SYNC with synchronous
   PDOs (`canopen-transport.md`). The interpolation time period 0x60C2 (sub 1 value, sub 2 a
   power of ten in seconds, e.g. 2 and −3 for 2 ms) should equal the cycle. Sync errors
-  themselves are a network problem: hand them to **ethercat-diagnostics**.
+  themselves are a network problem: hand them to **ethercat-diagnostics**. What the drive does
+  with that timing (when it takes the target and samples the actual, why actual lags target by a
+  few cycles, what it does with a missing set-point, and how the watchdog, 0x6007 and 0x605E
+  stack up) is in `ethercat-sync.md`.
 - **Bit 12 = 0 in Operation enabled means the drive is not following the set-point.** Look for
-  why (a limit, a vendor condition) before blaming the trajectory.
+  why (a limit, a vendor condition: `limits-polarity.md`) before blaming the trajectory.
 
 Feed-forward goes in 0x60B1 (velocity offset) and 0x60B2 (torque offset); 0x60B0 offsets the
 position. In CSP, following error (bit 13) is raised when the deviation exceeds 0x6065 for
 longer than 0x6066; 0x60F4 is the deviation itself.
 
-## Interpolated position and velocity mode (IP, VL)
+## Interpolated position (IP)
 
 IP predates CSP and is rare on EtherCAT drives. The master sends interpolation points in 0x60C1
-with bit 4 enabling interpolation, and the drive interpolates between them at 0x60C2. VL is the
-frequency-inverter mode, with its own 16-bit objects 0x6042–0x6044. `cia402.py` does not decode
-VL's ramp bits.
+with bit 4 enabling interpolation, and the drive interpolates between them at 0x60C2.
+
+## Velocity mode (VL)
+
+VL is the frequency-inverter mode, and inverters are a large share of CiA 402 drives. The drive
+runs its set-point 0x6042 through a ramp function generator, in its own 16-bit objects, usually
+in rpm. Controlword bits 4–6 gate that generator:
+
+| Bit | Name | 0 | 1 |
+|---|---|---|---|
+| 4 | enable ramp | ramp output held at 0 | generator runs |
+| 5 | unlock ramp | ramp output frozen at the present speed | output follows the ramp |
+| 6 | use reference ("reference ramp") | ramp input 0: the drive ramps down | ramp input is 0x6042 |
+
+**The controlword that turns the motor is 0x007F, not 0x000F.** A drive that implements the bits
+reaches Operation enabled on 0x000F and then holds the motor at 0, with no fault. A drive that
+ignores them runs either way, so 0x007F is the safe choice. Halt (bit 8) sets the ramp input to 0
+in KEB's description.
+
+| Object | Type | What |
+|---|---|---|
+| 0x6042 vl target velocity | INT16 | the set-point, signed |
+| 0x6043 vl velocity demand | INT16 | the ramp generator's output |
+| 0x6044 vl velocity actual value | INT16 | measured or estimated speed |
+| 0x6046 vl velocity min max amount | UINT32 ×2 | :01 minimum, :02 maximum, for both directions; 0x6042 is clamped to them |
+| 0x6048 / 0x6049 vl velocity acceleration / deceleration | UINT32 + UINT16 | :01 delta speed, :02 delta time in s: the slope is their ratio |
+| 0x604A vl velocity quick stop | UINT32 + UINT16 | the quick-stop ramp, the same way |
+| 0x604B / 0x604C vl set-point / dimension factor | INT16 ×2 / INT32 ×2 | scaling; 1 / 1 leaves rpm |
+
+**Do not rely on statusword bits 10, 12 and 13 in VL.** Compare 0x6043 or 0x6044 with 0x6042
+instead. As read 2026-11-29 (Delta's ASDA-A3-EP, SEW and Schneider pages 2026-11-08):
+
+- **KEB F6/S6** obeys bits 4–6 and 8 only from software 2.2 and only with co32 bit 8 set. Its
+  ramps are KEB's co48–co51, not 0x6048/0x6049, and bit 10 is managed only in PP and HM
+  (`vendors/keb.md`).
+- **Nidec SI-EtherCAT** gives bits 4–6 no meaning in vl and sets bit 10 as target reached. Ramps are
+  0x6048/0x6049 as delta speed over delta time; 0x3008 makes vl take 0x60FF instead of 0x6042
+  (`vendors/nidec.md`).
+- **Delta CMM-EC02** (MS300/MH300 inverters) runs on 0x007F, holds the speed on 0x005F, and ramps
+  by time: 0x604F/0x6050/0x6051 in ms, with no 0x6046–0x604C. Its manual says both yes and no
+  to bit 10 (`vendors/delta.md`).
+- **Lenze i700/i750/i950** have 0x6042–0x6044, 0x6046, 0x6048 and 0x6049 but do not say what
+  bits 4–6 do in vl (`vendors/lenze.md`). Test it.
+- **No VL** on SEW MOVI-C, Schneider Lexium 32M or the Delta ASDA-A3-EP servo (vendor pages).
+
+`cia402.py decode cw <value> --mode vl` names the ramp bits and says when one of them is 0 in an
+Enable operation word; `plan --mode vl` adds the 0x007F note.

@@ -52,6 +52,11 @@ inertia as mass [p. 14].
   servo off [p. 92].
 - **Halt in homing does not resume**: clearing bit 8 after a halt stops the homing for good
   [p. 88].
+- **0x60FE:01 bit 0 is "set brake"** (1 = brake on), enabled by 0x60FE:02 bit 0, and it needs
+  an output pin assigned to that signal (3410h–3412h). Panasonic says to send it only in an
+  RxPDO with the PDO watchdog on, because an SDO cannot detect a lost connection. Once the
+  connection is lost, the output goes to brake on [pp. 240–242, read 2026-11-29].
+  `../holding-brake.md`.
 - PANATERM test runs with 3799h bit 0 = 1 run while EtherCAT is up, but the drive is then not in
   Operation enabled and quick stop does not act [p. 19].
 
@@ -131,6 +136,8 @@ inertia as mass [p. 14].
   changes nothing until then.
 - **0x607E accepts only 0 or 224** (all three polarities together) [p. 249].
 - **0x607B is fixed** at 80000000h / 7FFFFFFFh internally; writes have no effect [pp. 22, 252].
+- **0x60F2 has no rotary-direction bits**: bits 6–11 are reserved. Bits 0–1 (relative option)
+  and 4–5 (request-response option) work; bits 2–3 must stay 00 [pp. 118–120].
 - **The software limit 0x607D** works in pp/csp only after the position is known (absolute scale:
   PreOP; incremental: after homing, and lost again at Init → PreOP). Outside the range the axis
   can only move back inward. A position wrap with the limit active raises Err88.3 [pp. 102–103].
