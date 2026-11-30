@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Check that every vendor page has a row in the vendor index and in each porting table.
 
-references/vendors/README.md lists every page twice over: once in the index table, whose
-first column is the file name in backticks (`festo.md`), and once in each table under
-"## Porting between drives", whose first column starts with the vendor name (Festo CMMT).
-A porting row belongs to the page named by its first word, lowercased: "STOBER SC6 / SI6"
-is stober.md. Vendor pages are added in parallel and the README is edited by hand, so a
-page can land without its rows, or a row can outlive its page. Both fail. Run from the
-repository root.
+Every page is listed twice over: once in the index table of references/vendors/README.md,
+whose first column is the file name in backticks (`festo.md`), and once in each table under
+"## Porting between drives" in references/vendors/porting.md, whose first column starts with
+the vendor name (Festo CMMT). A porting row belongs to the page named by its first word,
+lowercased: "STOBER SC6 / SI6" is stober.md. Vendor pages are added in parallel and both
+files are edited by hand, so a page can land without its rows, or a row can outlive its
+page. Both fail. Run from the repository root.
 """
 import os
 import re
@@ -15,6 +15,7 @@ import sys
 
 VENDORS = os.path.join('references', 'vendors')
 INDEX_PAGE = re.compile(r'^`([^`]+\.md)`$')
+NOT_PAGES = ('README.md', 'porting.md')  # the index and the porting tables
 
 
 def cells(row):
@@ -39,23 +40,27 @@ def tables(lines):
     return found
 
 
+def read_tables(path):
+    with open(path, encoding='utf-8') as f:
+        return tables(f.read().splitlines())
+
+
 def check(folder):
     """A list of (path, line, message)."""
     readme = os.path.join(folder, 'README.md')
+    porting_md = os.path.join(folder, 'porting.md')
     pages = sorted(name for name in os.listdir(folder)
-                   if name.endswith('.md') and name != 'README.md')
-    with open(readme, encoding='utf-8') as f:
-        found = tables(f.read().splitlines())
-    index = [rows for _, header, rows in found
+                   if name.endswith('.md') and name not in NOT_PAGES)
+    index = [rows for _, header, rows in read_tables(readme)
              if cells(header)[0] == 'Page']
-    porting = [(header, rows) for heading, header, rows in found
+    porting = [(header, rows) for heading, header, rows in read_tables(porting_md)
                if heading.startswith('Porting')]
     errors = []
     if len(index) != 1:
         errors.append((readme, 1, f'expected one "| Page | ... |" index table, found '
                                   f'{len(index)}'))
     if not porting:
-        errors.append((readme, 1, 'no tables under "## Porting between drives"'))
+        errors.append((porting_md, 1, 'no tables under "## Porting between drives"'))
     for rows in index[:1]:
         listed = {}
         for n, cell in rows:
@@ -77,12 +82,12 @@ def check(folder):
             if page in pages:
                 covered.add(page)
             else:
-                errors.append((readme, n, f'porting row "{cell}": no page {page}'))
+                errors.append((porting_md, n, f'porting row "{cell}": no page {page}'))
         title = cells(header)[1]
         for page in pages:
             if page not in covered:
-                errors.append((readme, line, f'{page} has no row in the porting table '
-                                             f'starting "{title}"'))
+                errors.append((porting_md, line, f'{page} has no row in the porting '
+                                                 f'table starting "{title}"'))
     return errors
 
 
@@ -90,7 +95,7 @@ def main():
     errors = check(VENDORS)
     for path, line, message in errors:
         print(f'::error file={path},line={line}::{message}')
-    print(f'{len(errors)} error(s) in {os.path.join(VENDORS, "README.md")}')
+    print(f'{len(errors)} error(s) in the index and porting tables of {VENDORS}')
     return 1 if errors else 0
 
 

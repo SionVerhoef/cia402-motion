@@ -16,6 +16,13 @@ README = """# Vendor deviations
 |---|---|
 {index}
 
+## Porting between vendors
+
+See porting.md.
+"""
+
+PORTING = """# Vendor drives compared
+
 ## Porting between drives: where they differ
 
 ### Stopping
@@ -29,8 +36,6 @@ README = """# Vendor deviations
 | | Homing | Modes |
 |---|---|---|
 {motion}
-
-## Adding a vendor
 """
 
 
@@ -40,16 +45,17 @@ def rows(*labels):
 
 class VendorIndex(unittest.TestCase):
 
-    def check(self, pages, index, stop, motion, readme=README):
+    def check(self, pages, index, stop, motion, porting=PORTING, files=False):
         with tempfile.TemporaryDirectory() as d:
-            for name in pages:
+            texts = {name: '# x\n' for name in pages}
+            texts['README.md'] = README.format(
+                index='\n'.join(f'| `{p}` | x |' for p in index))
+            texts['porting.md'] = porting.format(stop=rows(*stop), motion=rows(*motion))
+            for name, text in texts.items():
                 with open(os.path.join(d, name), 'w', encoding='utf-8') as f:
-                    f.write('# x\n')
-            text = readme.format(index='\n'.join(f'| `{p}` | x |' for p in index),
-                                 stop=rows(*stop), motion=rows(*motion))
-            with open(os.path.join(d, 'README.md'), 'w', encoding='utf-8') as f:
-                f.write(text)
-            return [(n, m) for _, n, m in check_vendor_index.check(d)]
+                    f.write(text)
+            return [((os.path.basename(p),) if files else ()) + (n, m)
+                    for p, n, m in check_vendor_index.check(d)]
 
     def test_a_complete_readme_passes(self):
         self.assertEqual(self.check(['festo.md', 'stober.md'],
@@ -71,14 +77,16 @@ class VendorIndex(unittest.TestCase):
         self.assertEqual([m for _, m in errors],
                          ['b.md has no row in the porting table starting "Homing"'])
 
-    def test_rows_without_a_page_fail_with_their_line(self):
-        errors = self.check(['a.md'], ['a.md', 'gone.md'], ['A', 'Gone X'], ['A'])
-        self.assertEqual(errors, [(6, 'index row gone.md: no such page'),
-                                  (15, 'porting row "Gone X": no page gone.md')])
+    def test_rows_without_a_page_fail_with_their_file_and_line(self):
+        errors = self.check(['a.md'], ['a.md', 'gone.md'], ['A', 'Gone X'], ['A'],
+                            files=True)
+        self.assertEqual(errors, [('README.md', 6, 'index row gone.md: no such page'),
+                                  ('porting.md', 10,
+                                   'porting row "Gone X": no page gone.md')])
 
     def test_a_renamed_porting_section_fails_instead_of_passing(self):
         errors = self.check(['a.md'], ['a.md'], ['A'], ['A'],
-                            readme=README.replace('## Porting', '## Moving'))
+                            porting=PORTING.replace('## Porting', '## Moving'))
         self.assertEqual([m for _, m in errors],
                          ['no tables under "## Porting between drives"'])
 

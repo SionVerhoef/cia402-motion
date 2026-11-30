@@ -33,8 +33,9 @@ class VendorDates(unittest.TestCase):
         errors, _ = self.check({'a.md': '# A\n\nRead 2027-01-02, not bold.\n'})
         self.assertEqual([(e[0], e[1]) for e in errors], [('a.md', 1)])
 
-    def test_the_readme_is_not_a_vendor_page(self):
-        self.assertEqual(self.check({'README.md': '# Vendors\n'}), ([], []))
+    def test_the_readme_and_porting_tables_are_not_vendor_pages(self):
+        self.assertEqual(self.check({'README.md': '# Vendors\n',
+                                     'porting.md': '# Compared\n'}), ([], []))
 
     def test_each_old_read_warns_with_its_line(self):
         errors, warnings = self.check({'a.md': '**Read 2026-05-31**: x\n\n'

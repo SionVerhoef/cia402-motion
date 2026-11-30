@@ -46,7 +46,7 @@ generates no trajectory: `MC_MoveAbsolute` and the other motion blocks have no c
 | `E_Cia402Step.TcDUT` | The FB's own steps |
 | `ST_Cia402Drive.TcDUT` | One axis' process data: what goes to and comes from the drive |
 | `ST_Cia402Config.TcDUT` | Timeouts, reset retries, quick-stop handling |
-| `FB_Cia402Axis.st` | All five as one plain Structured Text file, the same text |
+| `FB_Cia402Axis.st` | All five as one plain Structured Text file, the same text. Read this one; the TwinCAT files are for importing |
 | `bench-test.md` | The protocol for its first run on a real drive: compile, bench, scenarios, what to record |
 
 The TwinCAT files were made with twincat-st's `tcpou.py` and pass its `check`. To add them to a
