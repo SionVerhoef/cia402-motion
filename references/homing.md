@@ -115,4 +115,6 @@ the method, the speeds and the limits, then start again with a new rising edge o
 
 Whether the drive still counts as homed after a power cycle depends on the encoder (absolute or
 not) and the vendor. Do not keep a "homed" flag in the master through a restart unless the
-drive confirms it.
+drive confirms it. Absolute encoders, where 0x607C is kept and what 35/37 do to them:
+`absolute-encoders.md`. Which masters trigger drive-based homing and which home by themselves:
+`masters.md`.

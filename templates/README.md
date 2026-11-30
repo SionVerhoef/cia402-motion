@@ -36,6 +36,7 @@ generates no trajectory: `MC_MoveAbsolute` and the other motion blocks have no c
   covers TwinCAT). That gives you the trajectory, gearing, cams and coordinated motion. In CSP
   this FB leaves the trajectory to you, which is only worth it without a motion runtime.
 - **Never both on one drive.** An NC or SoftMotion axis and this FB would both write 0x6040.
+  What each master writes, and what not to add on top: `../references/masters.md`.
 
 ## Files
 

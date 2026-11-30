@@ -30,6 +30,15 @@
   what eight vendors' drives do with a missing set-point, and how sync supervision, the SM
   watchdog, 0x6007 and 0x605E stack up. Built on Beckhoff's public Infosys page and the vendor
   manuals; ETG.6010 and ETG.1020 were not read.
+- New `references/masters.md`: what TwinCAT NC, CODESYS SoftMotion, Omron NJ/NX and Siemens
+  TIA write to 0x6040 and 0x6060 when they run a CiA 402 axis, who homes (drive or master), and
+  what PLC code must not write on top of them. What the public documentation leaves open is
+  marked not confirmed. `state-machine.md` and `homing.md` point to it.
+- New `references/absolute-encoders.md`: 0x6064 after power-up, where 0x607C is kept and when
+  it is applied, methods 35/37 on an absolute axis, multi-turn overflow and the modulo trap,
+  battery low vs position lost, and 0x1010/0x1011 against the master's start-up list (the last
+  write wins). Built on the Yaskawa, Panasonic, Mitsubishi, Delta and Kollmorgen manuals and
+  Beckhoff's Infosys. `homing.md` and `units.md` point to it.
 - `pdo-mapping.md`: the EtherCAT remap order was wrong (remap, then reassign). It now clears
   the assignment first, remaps, then reassigns, in Pre-Op, with the SDO aborts a wrong order
   gives and the vendor manuals that state it.

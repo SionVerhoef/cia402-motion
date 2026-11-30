@@ -95,10 +95,12 @@ Load a reference when the task reaches it, not all of them up front.
 | User units, gear and feed, 32-bit travel budget | `references/units.md` |
 | Software limits, limit switches, bit 11, torque/speed/acceleration limits, polarity 0x607E | `references/limits-polarity.md` |
 | Holding brake: drive or PLC (0x60FE), release/engage delays, vertical axes, brake vs SBC | `references/holding-brake.md` |
+| Absolute encoder after power-up, whether 0x607C is kept, multi-turn overflow and modulo, battery warning vs position lost, saving with 0x1010 vs the master's start-up list | `references/absolute-encoders.md` |
 | Touch probe / position latch | `references/touch-probe.md` |
 | 0x603F, EMCY, warning bit, following error | `references/errors.md` |
 | CSP/CSV/CST timing on EtherCAT: 0x1C32/0x1C33, SYNC0 and shift, actual lagging target, missed set-points, SM watchdog vs 0x6007 vs 0x605E | `references/ethercat-sync.md` |
 | CANopen: NMT, COB-IDs, SYNC, PDO setup, heartbeat | `references/canopen-transport.md` |
+| What TwinCAT NC, CODESYS SoftMotion, Omron NJ/NX or Siemens TIA write to 0x6040 and 0x6060, who homes, and what PLC code must not write on top | `references/masters.md` |
 | A specific vendor's drive, or one known only by its 0x1018 identity | `references/vendors/README.md`, then the vendor's page |
 | Moving an application from one vendor's drive to another, or comparing vendors | `references/vendors/porting.md`, then each vendor's page |
 | STO, SS1, SLS, FSoE, E-stop, any SIL/PL claim | `references/safety-boundary.md` |

@@ -44,7 +44,8 @@ skill-arm misses were Haiku on two judgement calls beyond the page. Without the 
 
 - `SKILL.md`: the rules an agent follows, and where to read next.
 - `references/`: the state machine, modes, homing, objects, PDO mapping, units, limits and
-  polarity, holding brake, EtherCAT sync for the cyclic modes, touch probe, errors, CANopen bring-up, a commissioning triage tree, the safety boundary, and one page per
+  polarity, holding brake, EtherCAT sync for the cyclic modes, absolute encoders and saved
+  parameters, what each motion master writes to the drive, touch probe, errors, CANopen bring-up, a commissioning triage tree, the safety boundary, and one page per
   drive vendor with the deviations from the profile that were found in that vendor's own
   documents. Each claim carries its source and the date it was read.
 - `scripts/cia402.py`: the tool below.
