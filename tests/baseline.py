@@ -6,7 +6,7 @@ export, one file per scenario, for `cia402.py trace` and for comparing with the 
 
 One FB instance runs the scenarios in order, as on the bench, with the default
 ST_Cia402Config. The statusword reaches the FB `lag` cycles late (default 1, as on EtherCAT).
-Each row is one task cycle: the drive's inputs as the FB read them, and what it wrote. In 12
+Each row is one task cycle: the drive's inputs as the FB read them, and what it wrote. In 13
 the inputs read 0 while bInputsValid is FALSE, as in test_templates.py; a master that keeps
 the last inputs instead records them frozen.
 
@@ -157,12 +157,33 @@ def s10(rig):
     rig.run(20)
 
 
+def pp_move(rig, target):
+    rig.io['nTargetPosition'] = target
+    rig.new_set_point = True              # one scan: the FB sends bit 4 and holds it
+    rig.scan()
+    rig.new_set_point = False
+    until_seconds(rig, lambda r: r.out['bSetPointAck'] and r.io['nStatusword'] & 0x0400
+                  and r.io['nPositionActual'] == target, 10, f'target {target} reached')
+
+
 def s11(rig):
+    rig.mode = 1                          # PP, at standstill
+    until_seconds(rig, lambda r: r.out['bValid'] and r.io['nModesDisplay'] == 1, 10,
+                  'in PP')
+    rig.run(10)
+    start = rig.io['nPositionActual']
+    pp_move(rig, start + 300)             # a few hundred increments out
+    rig.run(10)
+    pp_move(rig, start)                   # and back
+    rig.run(20)
+
+
+def s12(rig):
     rig.drive.homing_scans, rig.drive.home_position = 60, 400   # a run that moves
     homing(rig)
 
 
-def s12(rig):
+def s13(rig):
     rig.inputs_valid = False              # the cable out, longer than tInputsInvalid
     rig.drive.fault()                     # the drive's own reaction to the lost bus
     rig.run(30)
@@ -176,7 +197,7 @@ def s12(rig):
 
 
 SCENARIOS = ((1, s1), (2, s2), (3, s3), (4, s4), (5, s5), (6, s6), (7, s7), (8, s8),
-             (9, s9), (10, s10), (11, s11), (12, s12))
+             (9, s9), (10, s10), (11, s11), (12, s12), (13, s13))
 
 
 def run(lag=1):

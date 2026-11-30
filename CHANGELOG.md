@@ -67,6 +67,10 @@
   in both PDO tables; and a PP set-point handshake (`bNewSetPoint`, `bChangeImmediately`,
   `bSetPointAck`) that sends bit 4 only once bit 12 shows 0 and holds it until bit 12 shows 1.
   Reviewed and simulated, not compiled: README, *Status*. The FB now has 19 pins.
+- `bench-test.md`: scenario 11, a PP move out and back through the set-point handshake, after
+  homing and the mode switch; the real homing run and the cable pull are now 12 and 13. The
+  simulated drive runs its PP moves and sets bit 10, and `tests/test_baseline.py` checks the
+  handshake in the baseline at both statusword lags.
 
 ## 0.3.0 — 2026-11-27
 
